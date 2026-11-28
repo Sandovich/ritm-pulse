@@ -52,7 +52,7 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
       '<p>Предложи два дела и отправь ссылку. Друг выберет одно без регистрации.</p>'+
       b('Предложить два дела','choice-new','btn','arrow-right')+'</section>'+
       (items().length?'<section class="choice-history"><h2>Ваши ходы</h2>'+items().map(item=>
-        '<button type="button" data-a="choice-open:'+e(item.id)+'">'+I(item.completed?'check-check':'circle-dot',18)+'<span><b>'+e(status(item))+'</b><small>'+
+        '<button type="button" class="choice-history__row" data-a="choice-open:'+e(item.id)+'">'+I(item.completed?'check-check':'circle-dot',18)+'<span class="choice-history__copy"><b>'+e(status(item))+'</b><small>'+
         e(selected(item)?.title || item.options.map(x=>x.title).join(' / '))+'</small></span>'+I('chevron-right',17)+'</button>').join('')+'</section>':'');
   }
   function participantAddress(id) {

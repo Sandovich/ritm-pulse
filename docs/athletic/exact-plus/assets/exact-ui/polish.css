@@ -89,9 +89,9 @@ main .media-grid>.media-card:only-child{display:flex;flex-direction:column;align
 main .media-grid>.media-card:only-child>.art-frame{width:100%;height:auto;aspect-ratio:2}
 main .media-grid>.media-card:only-child .art-frame img{object-fit:cover;object-position:var(--fx) 2%}
 main .media-grid>.media-card:only-child .media-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:12px}
-main .media-grid>.media-card:only-child .media-copy>:is(strong,small,span){grid-column:1}
+main .media-grid>.media-card:only-child .media-copy>strong{grid-column:1;grid-row:2}
+main .media-grid>.media-card:only-child .media-copy>:is(small,span){grid-column:1/-1}
 main .media-grid>.media-card:only-child .media-copy>b{grid-column:2;grid-row:2;padding:0;margin:0}
-main .media-grid>.media-card:only-child .media-copy>.media-link{grid-column:1/-1}
 main .recwork .art-frame img{align-self:center}
 main .recwork>.art-frame:has(img[data-image-role=exerciseAnatomy]){display:grid;align-items:center}
 main .recwork>.art-frame:has(img[data-image-role=exerciseAnatomy]) img{position:static;height:auto;mask-image:radial-gradient(ellipse 68% 70% at 50% 48%,#000 55%,transparent 94%)}
@@ -188,3 +188,47 @@ main .program-row small{color:var(--muted);font-size:13px}
 .expert-intro h1,.lc-figures strong,.lc-price span,.history-session strong{overflow-wrap:anywhere}
 
 body[data-screen=solo] main :is(h1,li,button),body[data-screen=expert] main button{overflow-wrap:anywhere;white-space:normal}
+
+.refplus .themes {
+  display: flex;
+  flex-wrap: wrap;
+}
+.refplus .themes button {
+  flex: 1 1 0;
+  min-inline-size: auto;
+  max-inline-size: 100%;
+  padding-inline: 6px;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+.training-links {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 18px;
+}
+
+.pulse-events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.pulse-events > .textbtn { justify-self: start; }
+.pulse-events > .choice-history { margin-block-start: 8px; }
+.pulse-events > .choice-history h2 { margin-block: 0; }
+
+.choice-history__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 12px;
+  min-height: 48px;
+  text-align: start;
+  background: var(--surface);
+  border-radius: 14px;
+}
+.choice-history__copy {
+  display: grid;
+  row-gap: 5px;
+  overflow-wrap: anywhere;
+}

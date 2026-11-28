@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RITM · Тренировки и раскрытый PULSE</title>
+<style>
+@font-face{font-family:Golos;src:url("../../assets/day/fonts/golos-variable.woff2");font-weight:400 900}
+*{box-sizing:border-box}
+body{margin:0;background:#101113;color:#f5f6f2;font:400 16px/1.45 Golos,system-ui,sans-serif}
+main{max-width:840px;margin:auto;padding:20px 12px}
+h1{font-size:28px;line-height:1.15}h2{font-size:21px;margin-bottom:4px}
+p{margin:8px 0 16px;color:#c7cace}a{color:#d5fc53;text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:10px 20px}nav a{display:inline-flex;align-items:center;min-height:44px}
+section{margin:24px 0 36px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,390px));gap:20px}
+figure{margin:0;min-width:0}figcaption{font-size:15px;margin-bottom:8px}
+img{display:block;max-width:100%;height:auto;border-radius:8px}
+@media(max-width:700px){.pair{grid-template-columns:minmax(0,390px)}}
+@page{size:414px 900px;margin:0}
+@media print{
+ body{background:white;color:black}main{padding:0;margin:0}
+ header,section>h2,section>p{display:none}
+ section,.pair{margin:0;display:contents}
+ figure{height:900px;padding:12px;break-after:page;break-inside:avoid}
+ section:last-child figure:last-child{break-after:auto}
+ figcaption{height:32px;margin:0;font-size:14px}img{width:390px;height:844px;border-radius:0}
+}
+</style>
+<main>
+<header><h1>Тренировки и раскрытый PULSE</h1>
+<p>Снимки WebKit при 390 × 844 CSS px. В обеих версиях открыт один и тот же учебный профиль. Нажатием можно открыть оригинал PNG.</p>
+<nav aria-label="Материалы проверки"><a href="../../?screen=today&amp;profile=review">Открыть приложение</a><a href="ritm-review.pdf">Скачать четыре кадра в PDF</a><a href="#training">Тренировки</a><a href="#pulse">PULSE</a></nav></header>
+<section id="training"><h2>Тренировки после прокрутки</h2>
+<p>Вход с клавиатуры, затем прокрутка до конца. Видны края страницы, подписи направлений и обе нижние кнопки.</p>
+<div class="pair"><figure><figcaption>Тренировки · До · 34a9840</figcaption><a href="training-before.png"><img width="390" height="844" src="training-before.png" alt="До правок. Тренировки, каталог прокручен до направлений и переходов."></a></figure>
+<figure><figcaption>Тренировки · После правок</figcaption><a href="training-after.png"><img width="390" height="844" src="training-after.png" alt="После правок. Тренировки, каталог прокручен до направлений и переходов."></a></figure></div></section>
+<section id="pulse"><h2>PULSE с раскрытыми событиями</h2>
+<p>Открыт раздел «Все события и приглашения». В кадре — событие Лены, приглашение CHOICE и строка «Выбери ход друга».</p>
+<div class="pair"><figure><figcaption>PULSE · До · 34a9840</figcaption><a href="pulse-before.png"><img width="390" height="844" src="pulse-before.png" alt="До правок. PULSE, видны событие, приглашение и история ходов."></a></figure>
+<figure><figcaption>PULSE · После правок</figcaption><a href="pulse-after.png"><img width="390" height="844" src="pulse-after.png" alt="После правок. PULSE, видны событие, приглашение и история ходов."></a></figure></div></section>
+</main>
+</html>
