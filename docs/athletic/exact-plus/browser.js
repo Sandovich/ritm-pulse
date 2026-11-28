@@ -1,9 +1,10 @@
 'use strict';
 const previewQuery=new URLSearchParams(location.search);
+const reviewProfile=previewQuery.get('profile')==='review';
 const meetingRoot=location.pathname.split('/').includes('meeting');
 const homeScenario=!meetingRoot&&(previewQuery.get('screen')==='today'||previewQuery.get('scenario')==='home');
 if(homeScenario)document.querySelector('link[rel=manifest]').href='manifest-home.webmanifest?v=system1';
-const sandboxStorageKey='ritm-r2-actor';
+const sandboxStorageKey=reviewProfile?'ritm-review-actor':'ritm-r2-actor';
 if(previewQuery.get('screen')==='today'&&!previewQuery.has('as'))sessionStorage.setItem(sandboxStorageKey,'owner');
 const requested=new URLSearchParams(location.search).get('as');
 if(requested==='owner'||requested==='friend')sessionStorage.setItem(sandboxStorageKey,requested);
@@ -13,7 +14,7 @@ if(meetingRoot && 'serviceWorker' in navigator) navigator.serviceWorker.register
 
 function worker(){
   if (!previewWorker) {
-    previewWorker=new Worker('./worker.js?rev=polish1'+(homeScenario?'&scenario=home':''));
+    previewWorker=new Worker('./worker.js?rev=exact4'+(reviewProfile?'&profile=review':'')+(homeScenario?'&scenario=home':''));
     engineReady=false;
     startTimer=setTimeout(workerError,90000);
     previewWorker.onmessage=receive;previewWorker.onerror=workerError;
@@ -30,7 +31,8 @@ window.addEventListener('pagehide',releaseIdleWorker);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseIdleWorker();});
 window.ritmDemo={
   actor:previewActor,
-  storagePrefix:'ritm-ui-r2-',
+  reviewProfile,
+  storagePrefix:reviewProfile?'ritm-review-v1-':'ritm-ui-r2-',
   async api(path,body){
     if(meetingRoot && window.ritmMeetingStart){
       const value=await window.ritmMeetingStart(path,previewActor);
@@ -45,6 +47,7 @@ window.ritmDemo={
   },
   openFriend(token){
     const url=new URL('./',location.href);url.searchParams.set('as',previewActor==='owner'?'friend':'owner');
+    if(reviewProfile)url.searchParams.set('profile','review');
     if(token)url.searchParams.set('invite',token);
     if(homeScenario)url.searchParams.set('scenario','home');
     return url.href;

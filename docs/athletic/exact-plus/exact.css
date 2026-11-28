@@ -55,7 +55,7 @@ body.ra .refplus{font-family:Golos,system-ui,sans-serif}.refplus h1,.smarthead h
 body.ra[data-screen=journalTrain] #content:has(.smarthead) .journal-count{padding:8px 14px;display:flex;align-items:center;gap:9px}
 body.ra[data-screen=journalTrain] #content:has(.smarthead) .smarthead{padding:0}.smarthead p{margin:5px 0 10px}
 body.ra[data-screen=journalTrain] #content:has(.smarthead) .grid{gap:10px}.smarthead~.jr-table{margin-top:14px}
-body.ra{--exact-card:#202226;--exact-line:#36383c;--exact-lime:#d5fc53;--exact-radius:16px;--exact-gap:10px}
+
 body.ra .shell #content :is(.setmetrics,.atlasnav,.restdeck,.foodlinks,.setstatus,.meal-slot,.offer-tile){display:flex;gap:var(--exact-gap);align-items:center}
 body.ra .shell #content :is(.setplot,.restdeck,.setstatus,.meal-slot,.offer-tile,.setmetrics>*){background:var(--exact-card);border:1px solid var(--exact-line);border-radius:var(--exact-radius);color:#f5f6f2}
 body.ra #content .smarthead h1{font-size:28px;margin:6px 0}.smarthead .atlas{display:block;width:100%;height:clamp(140px,23vh,210px);object-fit:contain;background:#141516}
@@ -70,4 +70,101 @@ body.ra #content:has(.atlasnav){display:block}body.ra #content:has(.atlasnav) .s
 body.ra #content .season-offer{display:grid;justify-items:start;gap:6px;width:100%;margin:12px 0;padding:16px;border:1px solid #35383c;border-radius:18px;background:linear-gradient(95deg,#191b1e 5%,#191b1ef2 30%,transparent 100%),url(assets/edition/start.webp) right 27%/75% auto no-repeat,#191b1e;text-align:left;color:#fff}.season-offer strong{font-size:25px}.season-offer span{max-width:65%;font-size:14px}.season-offer b{padding:6px 12px;border-radius:16px;background:#d5fc53;color:#151515}
 body.ra #content .foodlinks{gap:6px;margin:8px 0}.foodlinks button{flex:1 0 auto;min-height:44px}
 body.ra:has(.exact,.refplus,.smarthead) #head .home-demo:after{content:none}
-body.ra #content .foodlinks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-width:100%}.foodlinks button{white-space:nowrap}
+body.ra #content .foodlinks{flex-wrap:wrap;max-width:100%}
+.ra #content .foodlinks button{min-height:44px;flex:1 0 auto;padding:6px 10px;font-size:14px;text-align:center}
+.ra #content .foodlinks button:nth-child(n+4){background:transparent;color:#d5fc53;font-size:13px}
+/* One controller renders the whole exercise workspace, including its toolbar. */
+.lift {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  --panel: var(--exact-card);
+}
+.lift .lift-heading > div, .lift-gallery, .lift-status, .lift-rest, .lift-metric > span, .lift-plot b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lift .lift-heading > div { justify-content: space-between; }
+.lift .lift-back, .lift .lift-anatomy, .lift .lift-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700;
+}
+.lift .lift-back { color: var(--lime); }
+.lift .lift-heading h1 { font-size: clamp(24px,7.5vw,32px); line-height: 1.08; max-width: 13em; }
+.lift .atlas { display:block; width:100%; height:clamp(155px,21vh,205px); object-fit:contain; background:#111214; }
+.lift .lift-gallery button { background:var(--panel); border-radius:9px; overflow:hidden; min-width:48px; }
+.lift-gallery img { display:block; width:52px; height:37px; }
+.lift-gallery [aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--lime); padding:2px; }
+.lift .lift-anatomy { margin-left:auto; padding:0 12px; font-size:13px; }
+.lift-status,.lift-metric,.lift-rest,.lift .lift-plot {border-radius:14px;background:var(--panel);padding:9px 12px;margin:0;}
+.lift-status {justify-content:space-between;font-size:14px;min-height:36px}
+.lift-status progress {width:56%;height:7px;border:0;border-radius:6px;overflow:hidden;accent-color:var(--lime)}
+.lift-status progress::-webkit-progress-bar {background:#3d4044}.lift-status progress::-webkit-progress-value{background:var(--lime)}
+.lift-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lift .lift-metric {display:grid;align-content:space-between;gap:0;padding:8px 6px}
+.lift-metric > span:first-child{color:#c4c6cb;font-size:13px;justify-content:center}.lift-metric svg,.lift-plot b svg{color:var(--lime)}
+.lift-metric > span:last-child{justify-content:center;gap:2px}
+.lift .lift-metric input,.lift-metric strong {font-size:24px;line-height:1.1;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.lift .lift-metric input {padding:0;border:0;background:transparent;width:3ch;min-width:44px;min-height:44px;-moz-appearance:textfield}
+.lift .lift-metric input::-webkit-inner-spin-button {appearance:none}
+.lift-metric strong{min-height:44px;display:grid;place-items:center}.lift-metric:focus-within{outline:1px solid var(--lime)}
+.lift-rest #rest-ring {width:44px;height:44px;flex:none;border-radius:50%;background:conic-gradient(var(--lime) var(--rest,0%),#424449 0);position:relative}
+.lift-rest #rest-ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--panel)}
+.lift-rest #rest-ring[aria-pressed=true]:after{content:"Ⅱ";color:var(--lime);display:grid;place-items:center}
+.lift-rest #jr-clock{display:block;font-size:23px;font-weight:700;line-height:1.1}
+.lift .lift-cta{margin-left:auto;border:1px solid #9dac57;border-radius:12px;padding:0 11px;background:#2c3122}
+.lift .lift-plot{display:grid;gap:6px;text-align:left;width:100%;color:var(--ink)}.lift-plot b{font-size:15px}
+.lift .lift-plot>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center}.lift .lift-plot svg:not(.i){width:100%;height:43px;grid-area:1/1}.lift .lift-plot em{grid-area:1/2;background:#303525;padding:6px 9px;border-radius:9px;font-style:normal;font-weight:700}.lift .lift-plot small{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.lift-options summary{display:flex;align-items:center}.lift-options[open]>*{margin-bottom:8px}
+body.ra[data-screen=journalTrain] #head {padding-block:6px}
+.refplus .course {display:grid;position:relative;isolation:isolate;overflow:hidden;border-radius:var(--exact-radius);min-height:140px;padding:10px;align-content:space-between;color:var(--ink);text-align:start}
+.course img,.course:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-position:center 22%}.course:before{content:"";z-index:-1;background:linear-gradient(180deg,#1112,transparent 22%,#141519f2 82%)}
+.course small{justify-self:end;background:#303724e8;color:#e1f0a4;padding:3px 7px;border-radius:12px;font-size:11px}
+.course strong,.course em{display:block}.course strong{font-size:17px}.course em{font-style:normal;color:#d4d6d7;font-size:12px}.course .i{position:absolute;right:8px;bottom:10px;color:var(--lime)}
+.week-history{display:grid;grid-template-columns:1fr 84px;gap:8px;margin:8px 0}.week-history .goal-tile{background:var(--exact-card);border-radius:var(--exact-radius);display:grid;align-content:center;justify-items:center;padding:5px}.goal-tile .i{color:var(--lime)}.goal-tile b{font-size:18px}
+.ra #content .refplus .week-history .foodweek{margin:0}.nutribars span {font-variant-numeric:tabular-nums}.ra #content .refplus .nutribars span{display:flex;align-items:center;gap:4px}
+body.ra[data-screen=today] .shell:before {background-image:linear-gradient(to top,#101113,transparent 32%),linear-gradient(to right,#101113 31%,transparent 74%),url(assets/today-athlete.webp);background-size:100% 100%,100% 100%,50% auto;background-position:center,center,right 27%}
+body.ra #content .exact button.resetcover{background-image:linear-gradient(95deg,#202022 16%,#202022f0 35%,transparent 79%),url(assets/season-athlete.webp);background-size:cover,60% auto;background-position:center,right 36%}
+.xchoice time{margin-inline-start:auto;font-size:12px;color:#b4b6bb;text-transform:none;font-weight:450}
+/* A meal, its energy total and its edit action share a single touch row. */
+.refplus .intake {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  border-radius: var(--exact-radius); background:var(--exact-card); margin:6px 0; padding:4px;
+}
+.refplus .intake-main {
+  display:grid;grid-template-columns:56px minmax(0,1fr) auto 14px;gap:8px;align-items:center;
+  font:inherit;text-align:left;min-height:44px;padding:0 4px;color:var(--ink);
+}
+.refplus .intake-main img {width:56px;height:42px;border-radius:10px;object-fit:cover}
+.refplus .intake-main span {min-width:0}.refplus .intake-main b,.refplus .intake-main small{display:block}
+.refplus .intake-main small {font-size:12px;color:#bdc0c3}.intake-main em{font-size:12px;font-style:normal}
+.intake .intake-add{min-width:44px;min-height:44px;grid-column:2;grid-row:1;display:grid;place-items:center;color:var(--lime)}
+.intake .extra-food {grid-column:1/-1;margin-left:62px;color:var(--muted)}
+.refplus .themechips {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px}.refplus .themechips button{flex:none;min-height:44px;padding:8px 10px;font-size:13px}
+.refplus .themechips button.on{background:var(--lime);color:#131512}
+.refplus .traininghero{background-size:cover,auto 100%;background-image:linear-gradient(90deg,#101113 5%,#101113f5 27%,#10111311 80%),url(assets/training-hero.webp)}
+.refplus .traininghero .progresspill {padding:8px 12px;background:#1c1e22e8}
+.refplus .traininghero h1{font-size:32px}.refplus .course small{max-width:87%;line-height:1.3;color:#d5fc53}
+body.ra[data-screen=today] .shell:before {left:auto;width:43%;height:165px;background:url(assets/today-athlete.webp) center 29%/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 43%);pointer-events:none}
+body.ra[data-screen=today] .greet {position:relative}
+.set-slots {width:56%;display:flex;gap:4px}
+.set-slots i {height:7px;flex:1;background:#3d4044;border-radius:6px}
+.set-slots .logged {background:var(--lime)}
+.set-slots .next {background:#99ae4e}
+.refplus .traininghero,.refplus .foodhero {position:relative;isolation:isolate}
+body.ra #content .refplus .traininghero,body.ra #content .refplus .foodhero {background:none}
+.refplus .traininghero::before,.refplus .foodhero::before {content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:65%;background:url(assets/training-hero.webp) right center/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 51%)}
+.refplus .foodhero::before{background-image:url(assets/food-hero.webp)}
+body.ra .shell #content .exact .weekbox>div>small{color:#d5fc53}
+body.ra #content .lift .atlas {height:clamp(163px,25vh,232px)}
+body.ra #content .lift .lift-metric:focus-within{outline:2px solid var(--lime);outline-offset:-2px}
+body.ra #content .lift .lift-plot:focus-visible{outline:2px solid var(--lime)}
+
+.detail-cover {position:relative;isolation:isolate;display:grid;align-items:end;min-height:200px;border-radius:var(--radius,18px);background:#202226;color:var(--ink,#f5f6f2);overflow:clip}
+.detail-cover>img {position:absolute;inset:0 0 0 auto;width:63%;height:100%;object-fit:cover;object-position:center 30%;z-index:-2}
+.detail-cover::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#18191c 8%,#18191cf5 32%,#18191cc0 52%,transparent 88%),linear-gradient(0deg,#101113c9 0%,transparent 74%);z-index:-1}
+.detail-cover>div {padding:20px;max-width:81%}
+.detail-cover small {font-size:13px;font-weight:700;color:var(--lime);line-height:1.4}
+body.ra #content .detail-cover h1 {font-size:clamp(26px,7.2vw,32px);line-height:1.13;margin:8px 0}
+.detail-cover p {font-size:15px;line-height:1.4;margin:0}
+body[data-screen=expert] .detail-cover>img {object-position:center 22%}

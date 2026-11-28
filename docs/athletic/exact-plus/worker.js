@@ -18,7 +18,7 @@ async function init(){
   for(const [name,source] of files)runtime.FS.writeFile('/home/pyodide/'+name,source);
   runtime.runPython('from bridge import answer');
   const db=await new Promise((resolve,reject)=>{
-    const dbName='ritm-athletic-r2';
+    const dbName=new URL(self.location.href).searchParams.get('profile')==='review'?'ritm-review-v1':'ritm-athletic-r2';
     const open=indexedDB.open(dbName,1);
     open.onupgradeneeded=()=>open.result.createObjectStore('state');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
@@ -44,6 +44,7 @@ async function handle(message){
         else if(runtime.FS.analyzePath(disk).exists)runtime.FS.unlink(disk);
         const meta=metaRequest.result;
         if(meta?.anchor)message.clock=meta.anchor+(Date.now()-meta.started)/1000;
+        message.reviewProfile=new URL(self.location.href).searchParams.get('profile')==='review';
         runtime.globals.set('input_json',JSON.stringify(message));
         result=JSON.parse(runtime.runPython('answer(input_json)'));
         const data=runtime.FS.readFile(disk);

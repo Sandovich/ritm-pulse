@@ -16,7 +16,7 @@ const SoloPlans = {
 
 const plusMonthlyRubles = 990;
 
-function createProgramViews({state,photo,I,b,e,label,head,num}) {
+function createProgramViews({programCard,expertCard,featuredProgram,state,photo,I,b,e,label,head,num}) {
   const current = () => Object.keys(SoloPlans).find(id=>state().solo?.[id]?.selected);
   const recommended = () => Object.keys(SoloPlans).find(id=>SoloPlans[id].goal===state().dna?.goal) || 'studio';
 
@@ -65,7 +65,7 @@ function createProgramViews({state,photo,I,b,e,label,head,num}) {
     return (paid?row(order.sku==='RESET'?'go:league-support':'product:'+order.sku,order.sku==='RESET'?'RESET LEAGUE':Catalog[order.sku].title,'Моя программа · открыть',Catalog[order.sku].pic):'')+home();
   }
   function resetCover(){
-    return '<button class="season-offer" data-a="product:RESET"><small>Авторский сезон · 28 дней</small><strong>RESET LEAGUE</strong><span>Тренировки и питание с тренером и нутрициологом</span><b>'+num(Catalog.RESET.price)+' ₽　→</b></button>';
+    return featuredProgram();
   }
   function list(){
     const offers=[['RESET','RESET LEAGUE','В группе',['Движение','Питание']],['FOOD','FOOD 28','В группе',['Питание']],['TRAIN','Личный тренер','С экспертом',['Движение']],['NUTRI','Личный нутрициолог','С экспертом',['Питание']],['DUO','DUO 28','Для двоих',['Движение','Питание']]];
@@ -79,7 +79,7 @@ function createProgramViews({state,photo,I,b,e,label,head,num}) {
     const matches=entries.filter(x=>(filters.format==='Все'||filters.format===x.format||(filters.format==='Авторские программы'&&['product:RESET','product:FOOD','product:DUO'].includes(x.action)))&&(filters.goal==='Все'||x.goals.includes(filters.goal))&&(filters.level==='Все'||x.level===filters.level)&&(filters.price==='Все'||(filters.price==='Бесплатно'?x.price===0:filters.price==='До 3 500 ₽'?x.price>0&&x.price<=3500:x.price>3500)));
     const selector=(k,t)=>'<label>'+t+'<select data-catalog="'+k+'">'+facets[k].map(v=>'<option'+(filters[k]===v?' selected':'')+'>'+e(v)+'</option>').join('')+'</select></label>';
     const quick=['Все','Бесплатные','Самостоятельно','В группе','С экспертом','Для двоих'];
-    const card=x=>'<button class="offer-tile" data-a="'+e(x.action)+'">'+photo(x.img,'')+'<span><small>'+e(x.format)+' · '+e(x.term)+'</small><strong>'+e(x.title)+'</strong><span>'+e(x.note)+'</span><b>'+(x.price?num(x.price)+' ₽':'Бесплатно')+'　›</b></span></button>';
+    const card=x=>x.action==='product:TRAIN'?expertCard('train'):x.action==='product:NUTRI'?expertCard('food'):['product:FOOD','product:DUO'].includes(x.action)?programCard(x.action.split(':')[1]):'<button class="offer-tile" data-a="'+e(x.action)+'">'+photo(x.img,'')+'<span><small>'+e(x.format)+' · '+e(x.term)+'</small><strong>'+e(x.title)+'</strong><span>'+e(x.note)+'</span><b>'+(x.price?num(x.price)+' ₽':'Бесплатно')+'　›</b></span></button>';
     const group=(title,items,cls='')=>items.length?'<section class="catalog-section"><h2>'+title+'</h2><div class="'+cls+'">'+items.map(card).join('')+'</div></section>':'';
     const flagship=matches.find(x=>x.action==='product:RESET');
     const season=flagship?resetCover():'';

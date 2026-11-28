@@ -1,0 +1,65 @@
+﻿/* Each role owns its crop. Asset coordinates refer to the unscaled image. */
+img[data-asset]{object-fit:cover;object-position:var(--fx) var(--fy)}
+.art-frame{display:block;min-width:0;position:relative;overflow:clip}
+.art-frame>img{display:block;width:100%;height:100%;object-position:var(--fx) var(--fy)}
+.art-frame[data-frame=programCover],.art-frame[data-frame=workoutCover]{aspect-ratio:var(--ratio-programCover)}
+.art-frame[data-frame=expertPortrait]{aspect-ratio:var(--ratio-expertPortrait)}
+.art-frame[data-frame=recipeImage]{aspect-ratio:var(--ratio-recipeImage)}
+.art-frame[data-frame=challengeCover]{aspect-ratio:var(--ratio-challengeCover)}
+.art-frame[data-frame=exerciseAnatomy] img,.lift img[data-image-role=exerciseAnatomy]{object-fit:contain}
+body.ra[data-screen=today] .shell::before,.refplus .image-hero::before{content:none}
+body.ra #content .image-hero {position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,59fr) minmax(0,41fr);align-items:center;padding:8px 0 12px;background:#101113;min-width:0;overflow:clip}
+.image-hero>.art-frame {grid-area:1/2;position:absolute;inset:0 0 0 -18%;height:100%;z-index:-1}
+.image-hero>.art-frame::after {content:"";position:absolute;inset:0;background:var(--hero-blend);pointer-events:none}
+@supports ((mask-image:linear-gradient(to right,transparent,black)) or (-webkit-mask-image:linear-gradient(to right,transparent,black))){
+ .image-hero>.art-frame{-webkit-mask-image:linear-gradient(90deg,transparent,#000 42%);mask-image:linear-gradient(90deg,transparent,#000 42%)}
+ .image-hero>.art-frame::after{background:linear-gradient(to top,#101113,transparent 18%)}
+}
+.image-hero .hero-content{min-width:0;grid-column:1;padding:8px 0;overflow-wrap:anywhere}
+body.ra #content .traininghero .hero-content{padding-bottom:12px}
+body.ra #content .image-hero .progresspill{gap:8px;min-width:0;width:100%;padding:8px;font-size:13px}
+body.ra #content .greet.image-hero{min-height:100px}
+body.ra #content .foodhero.image-hero{min-height:125px}
+body.ra #content .media-grid,body.ra #content .ath-experts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+body.ra #content .media-card,body.ra #content .art-detail {display:flex;flex-direction:column;min-width:0;width:100%;padding:0;gap:0;background:#1c1e22;border:1px solid #303236;border-radius:16px;overflow:clip;text-align:left;color:#f5f6f2;line-height:1.38}
+.media-card>.art-frame,.art-detail>.art-frame{width:100%;flex:none}
+body.ra #content .media-copy {display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:var(--media-titleGap);padding:var(--media-padding);color:#f5f6f2}
+body.ra #content .media-copy small {color:#d5fc53;font-size:13px;line-height:1.35}
+body.ra #content .media-copy strong{font-size:clamp(17px,4.5vw,20px);line-height:1.18;overflow-wrap:anywhere}
+body.ra #content .media-copy>span:not(.media-link),body.ra #content .media-copy p{font-size:14px;line-height:1.4;color:#c2c5c8;overflow-wrap:anywhere}
+body.ra #content .media-copy>b{margin-top:auto;padding-top:var(--media-priceGap);color:#f5f6f2;font-size:clamp(17px,4.5vw,21px);line-height:1.2}
+body.ra #content .media-copy>.media-link{display:flex;align-items:center;justify-content:space-between;align-self:stretch;gap:var(--media-iconGap);margin-top:6px;padding-top:10px;border-top:1px solid #383b40;font-size:14px}
+.media-copy .media-link svg{flex:none;color:#d5fc53}
+body.ra #content .art-detail[data-composition=expertPortrait] .art-frame{width:min(100%,245px);align-self:center}
+body.ra #content .art-detail h1{margin:3px 0;font-size:29px}
+body.ra #content .recipe-detail .copy {padding:16px;position:static;background:#1c1e22}
+body.ra #content .recipe-detail .art-frame{border-radius:16px 16px 0 0}
+body.ra #content .refplus .recwork,body.ra .shell #content .exact button.resetcover {display:grid;position:relative;isolation:isolate;grid-template-columns:minmax(0,55fr) minmax(0,45fr);align-items:stretch;gap:0;overflow:clip;padding:0;background:#202322}
+.recwork>.art-frame,.resetcover>.art-frame{grid-area:1/2;position:relative;width:100%;min-height:100%;aspect-ratio:auto}
+.recwork>.art-frame>img,.resetcover>.art-frame>img{position:absolute;inset:0}
+body.ra #content .refplus .recwork:has([data-frame=exerciseAnatomy]){background:#181a1c}
+body.ra #content .workout-copy,body.ra #content .home-offer-copy {grid-area:1/1;padding:var(--media-padding);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:5px}
+body.ra #content .workout-copy>b {margin-top:6px}
+body.ra #content .home-offer-copy small{font-size:12px;line-height:1.35;color:#c4c7c9}
+body.ra #content .home-offer-copy strong{font-size:23px;line-height:1.05}
+body.ra #content .home-offer-copy b{white-space:nowrap}
+body.ra #content .home-offer-copy>span{line-height:1.35}
+body.ra #content .exact .resetcover .art-frame {height:auto;align-self:stretch}
+body.ra #content .art-detail[role=button]:active,.media-card:active{background:#272a2f}
+@media (max-width:355px){
+ body.ra #content .media-grid,body.ra #content .ath-experts{grid-template-columns:minmax(0,1fr)}
+ body.ra #content .image-hero h1{font-size:25px}
+}
+.art-frame[data-frame]:not([data-frame=screenHero])>img{position:absolute;inset:0}
+body.ra #content .image-hero>.art-frame{grid-area:1/2;top:0;bottom:0;height:100%;width:auto}
+.image-hero>.art-frame img{object-fit:cover}
+.image-hero.greet>.art-frame img{object-fit:contain;object-position:right center}
+.image-hero.greet>.art-frame{background:#101113}
+body.ra #content .resetcover .art-frame img{object-fit:cover}
+body.ra #content .refplus .recwork .art-frame img[data-image-role=exerciseAnatomy]{object-fit:contain}
+body.ra #content .recipe-detail img{filter:none}
+body.ra #content .picture:has(img[data-asset]),body.ra #content .edition-hero:has(img[data-asset]){display:flex;flex-direction:column;align-items:stretch;padding:0;background:#1c1e22}
+body.ra #content .picture:has(img[data-asset]) .copy,body.ra #content .edition-hero:has(img[data-asset]) .hero-legend{position:static;inset:auto;height:auto;min-height:0;padding:16px;background:#1c1e22}
+body.ra #content .picture>img[data-asset],body.ra #content .edition-hero>img[data-asset]{position:static;object-fit:cover;width:100%;height:auto;aspect-ratio:16/9;filter:none}
+body.ra #content .picture:has(img[data-asset])::after,body.ra #content .edition-hero:has(img[data-asset])::after{content:none}
+body.ra #content .jr-cover{background:#1c1e22}

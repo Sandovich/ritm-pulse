@@ -60,3 +60,27 @@ def home_plan(c,actor,t):
     for day,kind in c.execute('SELECT day,kind FROM demo_home_plan WHERE day>=? AND day<=? ORDER BY day,kind',(str(today-timedelta(days=6)),str(today))):
         days.setdefault(day,[]).append(kind)
     return [dict(date=day,kinds=kinds) for day,kinds in days.items()]
+
+
+def seed_review(c, t):
+    """Populate only the explicitly selected, isolated review database."""
+    if c.execute('SELECT 1 FROM demo_fixture WHERE version=4').fetchone():
+        return
+    exercise='Жим гантелей лёжа'
+    for days_ago,weight in [(21,8),(14,10),(7,10),(3,12),(0,12)]:
+        when=t-days_ago*86400
+        core.operate(c,OWNER,'journal_start',dict(title='Тренировка А · Сила',steps=[exercise]),when)
+        wid=c.execute("SELECT id FROM workouts WHERE owner=? AND status='active'",(OWNER,)).fetchone()[0]
+        core.operate(c,OWNER,'journal_set',dict(id=wid,title=exercise,kg=weight,reps=10,rest=90),when)
+        if days_ago:
+            core.operate(c,OWNER,'journal_end',dict(id=wid,status='complete'),when)
+    for offset in [4,3,1,0]:
+        for category,title,kcal,protein,fat,carbs in [
+                ('Завтрак','Овсянка с ягодами',340,12,8,55),
+                ('Обед','Курица с киноа',510,38,14,54),
+                ('Перекус','Йогурт с орехами',195,12,9,15),
+                ('Ужин','Лосось с овощами',280,26,12,16)]:
+            core.operate(c,OWNER,'journal_food',dict(day=str(core.day(t-offset*86400)),
+                title=title,category=category,grams=100,kcal=kcal,protein=protein,fat=fat,carbs=carbs),t)
+    mark(c,OWNER,'move',t-300)
+    c.execute('INSERT INTO demo_fixture VALUES(4)')

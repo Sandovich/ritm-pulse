@@ -1,10 +1,10 @@
-﻿"""Adapter from local browser storage to the application's own rules."""
+"""Adapter from local browser storage to the application's own rules."""
 import json
 import sqlite3
 from contextlib import closing
 from urllib.parse import urlsplit, parse_qs
 import core
-from fixture import home_plan, seed
+from fixture import home_plan, seed, seed_review
 
 def request(raw):
     query=json.loads(raw)
@@ -24,6 +24,8 @@ def request(raw):
                     invitation=core.operate(c,'demo-friend','choice_create',dict(minutes=10,options=['walk','move']),t)['choice']
                     c.execute('UPDATE choices SET target=? WHERE id=?',('demo-owner',invitation['id']))
                     c.execute('INSERT INTO demo_fixture VALUES(3)')
+                if query.get("reviewProfile"):
+                    seed_review(c,t)
                 result=core.snapshot(c,actor,t)
             elif route.path=='/demo/receipt':
                 from demo_ledger import record

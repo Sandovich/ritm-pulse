@@ -1,0 +1,198 @@
+{
+  "version": "1.0.0",
+  "screenHero": {
+    "imageAlignment": "right",
+    "textAlignment": "left",
+    "backgroundBlend": true,
+    "hardImageEdges": false,
+    "textSafeZone": {
+      "x": 0.04,
+      "y": 0.1,
+      "width": 0.52,
+      "height": 0.8
+    },
+    "gradient": {
+      "direction": "left-to-right",
+      "stops": [
+        [
+          0,
+          "#101113"
+        ],
+        [
+          0.35,
+          "#101113F2"
+        ],
+        [
+          0.65,
+          "#10111340"
+        ],
+        [
+          1,
+          "#10111300"
+        ]
+      ]
+    }
+  },
+  "expertPortrait": {
+    "aspectRatio": "4:5",
+    "objectFit": "cover",
+    "preserveFace": true,
+    "preserveEyes": true,
+    "preserveHead": true,
+    "overlayText": false,
+    "overlayBadge": false,
+    "contentPosition": "below-image",
+    "contentPadding": 16,
+    "titleGap": 6,
+    "priceGap": 12
+  },
+  "programCover": {
+    "aspectRatio": "16:9",
+    "objectFit": "cover",
+    "preferDedicatedArtwork": true,
+    "allowTextOverlay": true,
+    "requireTextSafeZone": true,
+    "requireFaceSafeZone": true,
+    "contentPadding": 16,
+    "minimumTextContrast": 4.5,
+    "fallbackContentPosition": "below-image"
+  },
+  "workoutCover": {
+    "aspectRatio": "16:9",
+    "objectFit": "cover",
+    "showRelevantExercise": true,
+    "allowGenericGymImage": false
+  },
+  "exerciseAnatomy": {
+    "objectFit": "contain",
+    "allowCropping": false,
+    "allowTextOverlay": false,
+    "requireExpertValidation": true
+  },
+  "recipeImage": {
+    "aspectRatio": "4:3",
+    "objectFit": "cover",
+    "preserveNaturalColors": true,
+    "allowHeavyDarkening": false
+  },
+  "socialAvatar": {
+    "aspectRatio": "1:1",
+    "objectFit": "cover",
+    "overlayText": false
+  },
+  "challengeCover": {
+    "aspectRatio": "2:1",
+    "objectFit": "cover",
+    "contentPosition": "below-image"
+  },
+  "badges": {
+    "fontSize": 11,
+    "fontWeight": 500,
+    "paddingInline": 10,
+    "paddingBlock": 6,
+    "radius": 8,
+    "minimumEdgeDistance": 12,
+    "allowFaceIntersection": false
+  },
+  "global": {
+    "preserveAspectRatio": true,
+    "allowImageStretching": false,
+    "allowTextOverFace": false,
+    "allowBadgeOverFace": false,
+    "minimumImageTextGap": 12,
+    "minimumIconTextGap": 8,
+    "minimumContentPadding": 16,
+    "requireFocalPoint": true,
+    "requireVisualReview": true
+  },
+  "typography": {
+    "fontFamily": "Golos Text",
+    "screenTitle": {
+      "size": 28,
+      "weight": 700
+    },
+    "sectionTitle": {
+      "size": 21,
+      "weight": 600
+    },
+    "cardTitle": {
+      "size": 17,
+      "weight": 600
+    },
+    "body": {
+      "size": 15,
+      "weight": 400
+    },
+    "secondary": {
+      "size": 13,
+      "weight": 400
+    },
+    "badge": {
+      "size": 11,
+      "weight": 500
+    },
+    "price": {
+      "size": 20,
+      "weight": 700
+    },
+    "metric": {
+      "size": 30,
+      "weight": 700
+    },
+    "button": {
+      "size": 15,
+      "weight": 600
+    }
+  },
+  "imageLayouts": {
+    "integratedHero": {
+      "usage": [
+        "today",
+        "training-header",
+        "featured-program"
+      ],
+      "imagePosition": "right",
+      "blendWithBackground": true,
+      "visibleHardEdges": false,
+      "textSafeZoneRequired": true,
+      "faceOverlapAllowed": false
+    },
+    "editorialCard": {
+      "usage": [
+        "expert",
+        "recipe",
+        "author-program"
+      ],
+      "imagePosition": "top",
+      "contentPosition": "below",
+      "imageHeightRatio": 0.45,
+      "contentPadding": 14,
+      "consistentCardHeight": true
+    },
+    "compactMediaCard": {
+      "usage": [
+        "daily-plan",
+        "recommended-workout",
+        "activity"
+      ],
+      "imagePosition": "side",
+      "imageTextGap": 12,
+      "contentPadding": 12,
+      "preserveAspectRatio": true
+    }
+  },
+  "expertCard": {
+    "columns": 2,
+    "gap": 12,
+    "radius": 18,
+    "portraitAspectRatio": "4:3",
+    "contentPadding": 14,
+    "specialtyFontSize": 12,
+    "titleFontSize": 17,
+    "descriptionFontSize": 13,
+    "priceFontSize": 20,
+    "minimumActionHeight": 44,
+    "alignPrices": true,
+    "alignActions": true
+  }
+}
