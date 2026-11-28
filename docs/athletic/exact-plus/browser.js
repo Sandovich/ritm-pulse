@@ -14,7 +14,8 @@ if(meetingRoot && 'serviceWorker' in navigator) navigator.serviceWorker.register
 
 function worker(){
   if (!previewWorker) {
-    previewWorker=new Worker('./worker.js?rev=exact4'+(reviewProfile?'&profile=review':'')+(homeScenario?'&scenario=home':''));
+    performance.mark('ritm-worker-start');
+    previewWorker=new Worker('./worker.js?rev=ux1'+(reviewProfile?'&profile=review':'')+(homeScenario?'&scenario=home':''));
     engineReady=false;
     startTimer=setTimeout(workerError,90000);
     previewWorker.onmessage=receive;previewWorker.onerror=workerError;
@@ -54,7 +55,7 @@ window.ritmDemo={
   }
 };
 function receive({data}){
-  if(data.engineReady){clearTimeout(startTimer);engineReady=true;for(const item of calls.values())previewWorker.postMessage(item.message);return;}
+  if(data.engineReady){performance.mark('ritm-worker-ready');clearTimeout(startTimer);engineReady=true;for(const item of calls.values())previewWorker.postMessage(item.message);return;}
   if(data.startupError){workerError();return;}
   const call=calls.get(data.id);if(!call)return;calls.delete(data.id);
   if(data.error)call.reject(Error(data.error));else{initialized=true;call.resolve(data.value);}
@@ -62,7 +63,7 @@ function receive({data}){
 function workerError(){
   clearTimeout(startTimer);engineReady=false;
   if(previewWorker)previewWorker.terminate();previewWorker=null;
-  for(const item of calls.values())item.reject(Error('Р”РІРёР¶РѕРє РґРµРјРѕ РЅРµ Р·Р°РіСЂСѓР·РёР»СЃСЏ. РџСЂРѕРІРµСЂСЊ СЃРѕРµРґРёРЅРµРЅРёРµ Рё РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.'));
+  for(const item of calls.values())item.reject(Error('Не удалось запустить учебный режим. Проверь соединение и попробуй ещё раз.'));
   calls.clear();
 };
 window.ritmDemo.reset=async()=>{

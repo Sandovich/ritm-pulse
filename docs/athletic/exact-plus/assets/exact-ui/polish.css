@@ -56,7 +56,14 @@ main .recwork>.art-frame img{object-fit:contain;max-width:100%;object-position:c
 main .recwork>.art-frame::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#17191a 0%,transparent 22%,transparent 95%,#17191a),linear-gradient(0deg,#17191a 0%,transparent 16%,transparent 82%,#17191a)}
 main .recwork>.art-frame{align-self:stretch;background:#17191a}
 main .planline{gap:var(--compact-gap)}
-main .lift .atlas[data-asset^="press-"]{object-fit:scale-down}
+.lift-gallery .phase-thumb{display:grid;place-items:center;border-radius:8px;background:var(--surface);padding:3px}
+.lift-gallery .phase-thumb img{display:block;width:48px;height:30px;object-fit:contain}
+main .lift .lift-metric input{border:1px solid #70737b;border-radius:8px;background:#101113;width:4.2ch;color:var(--ink)}
+main .lift .lift-metric>span:first-child{text-align:center;line-height:1.25}
+main .lift .lift-rest button{margin-left:auto;min-height:44px}
+main .lift .lift-rest button:disabled{opacity:.6}
+main .lift>.btn{margin:0}
+main .lift .atlas{height:clamp(148px,19vh,180px)}
 main .lift-metric>span:first-child,main .lift-rest small{font-weight:400}
 main .lift-status b,main .lift-plot b,main .activityticks+b{font-weight:600}
 main .lift-metric input{font-weight:700}
@@ -133,3 +140,51 @@ main .nutribars b,main .mealrecord b{font-weight:600}
 .choice-sender>div{display:grid;gap:2px}
 .choice-sender small{font-size:13px;font-weight:400}
 .twinhead>.textbtn:has(svg){flex-direction:row-reverse}
+
+/* Shared offer terms, account metrics and controls used on secondary routes. */
+.lc-price{display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap}
+.lc-price strong{font-size:var(--type-price,20px);white-space:nowrap}
+.lc-price span,.lc-figures small{font-size:13px;color:var(--muted,#a4a7ad)}
+.lc-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lc-figures>div{display:grid;align-content:space-between;gap:8px;padding:14px;border-radius:14px;background:var(--surface)}
+.lc-figures strong{font-size:21px;font-variant-numeric:tabular-nums}
+.solo-cover{border-radius:18px;overflow:hidden;margin-bottom:16px;aspect-ratio:16/9}
+.solo-cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--fx) var(--fy)}
+.expert-intro{display:grid;grid-template-columns:clamp(72px,24vw,108px) minmax(0,1fr);gap:16px;align-items:center}
+.expert-intro img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 12%;border-radius:16px}
+.expert-intro h1{margin:.25em 0;overflow-wrap:break-word}
+.expert-terms{display:grid;gap:12px;background:var(--surface);border-radius:18px;padding:16px;margin-top:16px}
+.expert-terms p,.expert-terms .btn{margin:0}
+.food-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:4px;background:var(--surface);border-radius:14px;margin:12px 0}
+main .food-tabs button{text-align:center;font-weight:500;min-width:0;min-height:44px;border:0;border-radius:10px;padding:4px;background:transparent;color:var(--ink);font-size:13px;line-height:1.25}
+.food-tabs [aria-current=page]{background:#303326;color:var(--lime);box-shadow:inset 0 -2px var(--lime)}
+.intake-main .empty-meal-icon{display:grid;place-items:center;width:48px;min-height:42px;flex:none;background:#272a2f;border-radius:9px;color:#c4c8c1}
+.exact .btn,.exact .btn:enabled:active{background:var(--lime);color:#161811}
+.exact .btn:disabled{background:#34372d;color:#bec4ae;opacity:1}
+#nav button.pulse-nav:not([aria-current]) svg{color:#c2c4c9;background:#2a2d32}
+#nav button.pulse-nav:not([aria-current]){color:#b6b8be}
+.sheet-plan{display:grid;gap:8px;margin-block:12px}
+.sheet-plan .planline{display:grid;width:100%;grid-template-columns:60px minmax(0,1fr) 20px;gap:12px;align-items:center;text-align:left;color:var(--ink);padding:8px;background:var(--raised);border-radius:12px}
+.sheet-plan .planline img{display:block;width:60px;height:48px;object-fit:cover;object-position:var(--fx) var(--fy);border-radius:8px}
+.sheet-plan .planline small,.sheet-plan .planline b{display:block}
+.sheet-plan .planline b{font-weight:600;font-size:15px}
+.sheet-plan .planline small{font-size:13px;color:var(--muted)}
+main .program-row{display:grid;grid-template-columns:64px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:12px;text-align:left;background:var(--surface);border-radius:14px}
+main .program-row img{display:block;width:64px;height:64px;object-fit:cover;object-position:var(--fx) var(--fy);border-radius:10px;align-self:center}
+main .program-row>span{padding:0}
+main .program-row strong,main .program-row small{display:block}
+main .program-row small{color:var(--muted);font-size:13px}
+
+.planhead h2 small{font-size:13px;font-weight:400;color:#a4a7ad}
+
+.sheet-body .sheet-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.sheet-body .sheet-links button,.history-session{display:flex;align-items:center;text-align:start;gap:10px;padding:10px 12px;background:var(--raised);border-radius:12px;min-height:44px}
+.sheet-body .sheet-links svg,.history-session svg{flex:none}
+.sheet-body .sheet-links button{font-size:13px;font-weight:500;line-height:1.35}
+.history-session{width:100%;margin:8px 0}
+.history-session span:first-child{flex:1}
+.history-session small,.history-session strong{display:block}
+.history-session small{font-weight:400;color:var(--muted)}
+.expert-intro h1,.lc-figures strong,.lc-price span,.history-session strong{overflow-wrap:anywhere}
+
+body[data-screen=solo] main :is(h1,li,button),body[data-screen=expert] main button{overflow-wrap:anywhere;white-space:normal}

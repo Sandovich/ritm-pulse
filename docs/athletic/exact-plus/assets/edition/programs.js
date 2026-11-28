@@ -62,7 +62,7 @@ function createProgramViews({programCard,expertCard,featuredProgram,state,photo,
   function active(){
     const s=state(), order=s.booking;
     const paid=order && order.paid_kopeks>order.refunded_kopeks && Catalog[order.sku];
-    return (paid?row(order.sku==='RESET'?'go:league-support':'product:'+order.sku,order.sku==='RESET'?'RESET LEAGUE':Catalog[order.sku].title,'Моя программа · открыть',Catalog[order.sku].pic):'')+home();
+    return (paid?row(order.sku==='RESET'&&window.ritmDemo?'go:league-support':'product:'+order.sku,order.sku==='RESET'?'RESET LEAGUE':Catalog[order.sku].title,order.sku==='RESET'?'Мой сезон · выбрать задачу недели':'Моя программа · открыть условия',Catalog[order.sku].pic):'')+home();
   }
   function resetCover(){
     return featuredProgram();

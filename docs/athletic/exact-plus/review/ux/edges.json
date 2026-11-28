@@ -1,0 +1,39 @@
+{
+  "baseline": {
+    "plan_changes": false,
+    "extra_history_entries": 3,
+    "paid_home_offers_reset": true
+  },
+  "startup_seconds": [
+    {
+      "cold": 2.97,
+      "warm": 3.44,
+      "warm_marks_ms": {
+        "ritm-worker-start": 56,
+        "ritm-worker-ready": 3090,
+        "ritm-state-ready": 3176,
+        "ritm-interactive": 3209
+      }
+    },
+    {
+      "cold": 2.98,
+      "warm": 3.45,
+      "warm_marks_ms": {
+        "ritm-worker-start": 55,
+        "ritm-worker-ready": 2950,
+        "ritm-state-ready": 3030,
+        "ritm-interactive": 3068
+      }
+    },
+    {
+      "cold": 2.97,
+      "warm": 3.44,
+      "warm_marks_ms": {
+        "ritm-worker-start": 48,
+        "ritm-worker-ready": 2890,
+        "ritm-state-ready": 2960,
+        "ritm-interactive": 3000
+      }
+    }
+  ]
+}

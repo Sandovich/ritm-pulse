@@ -23,7 +23,7 @@ window.createRitmLifecycle = function ({read, save, route, draw, b, e, I, label,
   const queue = state => requests.concat(state.questions);
   function support() {
     const s=get();
-    if(!hasSeat())return head('Твой сезон','RESET LEAGUE')+b('К условиям сезона','product:RESET','btn full');
+    if(!hasSeat())return head('Сопровождение пока не подключено','RESET LEAGUE')+muted('Посмотри состав сезона, срок и учебную стоимость участия.')+b('К условиям сезона','product:RESET','btn full');
     return '<div class="lc">'+head('Твой сезон','RESET LEAGUE · демо')+
       '<p class="lc-intro">Выбери задачу недели. Если план перестал подходить, напиши своему специалисту.</p>'+
       choose('Занятие по плану','go:train','activity')+choose('Подобрать ужин','go:food','utensils')+

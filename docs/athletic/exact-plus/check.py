@@ -41,11 +41,13 @@ def exercise_run(browser):
     action('go:journalTrain');shot('session')
     plot=page.locator('.lift-plot').bounding_box()
     assert plot['y']+plot['height']<=page.locator('#nav').bounding_box()['y'],plot
-    action('jr-phase:2');action('jr-tab:tech');expect(page.get_by_text('Ожидается проверка тренером.',exact=False)).to_be_visible()
+    assert page.locator('.atlas').evaluate('im=>im.naturalWidth')>=500
+    expect(page.locator('.phase-thumb img')).to_have_count(3)
+    action('jr-tab:tech');expect(page.get_by_text('Ожидается проверка тренером.',exact=False)).to_be_visible()
     action('jr-tab:sets');action('jr-tab:history');expect(page.get_by_role('heading',name='Результаты по занятиям')).to_be_visible();action('jr-tab:sets')
     page.locator('#jr-kg').fill('14');page.locator('#jr-reps').fill('8');action('jr-set')
     expect(page.locator('.lift-status')).to_contain_text('Подход 3 из 3')
-    action('jr-rest-toggle');expect(page.locator('#rest-ring')).to_have_attribute('aria-pressed','true')
+    action('jr-rest-toggle');expect(page.locator('[data-a="jr-rest-toggle"]')).to_have_attribute('aria-pressed','true')
     page.reload();page.locator('.lift-status').wait_for(timeout=60000)
     expect(page.locator('.lift-status')).to_contain_text('Подход 3 из 3')
     nav('food');shot('food')

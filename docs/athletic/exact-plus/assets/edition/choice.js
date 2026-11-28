@@ -103,7 +103,7 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
         b('Скопировать ссылку','choice-copy',navigator.share?'linebtn full':'btn full','link');
     } else {
       body='<div class="choice-sender">'+face({id:item.owner||(demo?(window.ritmDemo.actor==='friend'?'demo-owner':'demo-friend'):null),name:sender})+'<div><b>'+e(sender)+'</b><small>Просит тебя выбрать ход</small></div></div>'+
-        '<h1>У меня есть '+e(minutesLabel(item.minutes))+'.</h1><p class="choice-question">Что мне сегодня сделать?</p>'+
+        '<h1>Выбери действие</h1><p class="choice-question">Ход выполнит '+e(sender)+'. Есть '+e(minutesLabel(item.minutes))+'.</p>'+
         '<div class="choice-options">'+item.options.map(opt=>optionRow(opt,opt.id===picked,'choice-pick')).join('')+'</div>'+
         button('Выбрать ход','choice-vote',item.options.some(opt=>opt.id===picked))+'<p class="hint">Можно выбрать без регистрации.</p>';
     }

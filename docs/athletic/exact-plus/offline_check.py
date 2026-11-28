@@ -15,8 +15,8 @@ with sync_playwright() as p:
    pg.locator('#nav [data-a="go:'+k+'"]').click();pg.wait_for_timeout(460)
   def audit(k):
    pg.add_script_tag(path=axe);issues=pg.evaluate("async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,n:v.nodes.length,examples:v.nodes.slice(0,3).map(i=>i.target)}))");print('AXE',k,issues,flush=True);assert not issues,(k,issues)
-  audit('today');nav('pulse');act('pickinline:move');audit('pulse');act('voteinline')
-  nav('train');audit('train');act('go:journalTrain');act('jr-phase:1');act('jr-tab:tech');act('jr-tab:sets');audit('session')
+  audit('today');nav('pulse');act('pickinline:move');audit('pulse');act('voteinline');audit('pulse-confirmed')
+  nav('train');audit('train');act('go:journalTrain');act('jr-tab:tech');act('jr-tab:sets');audit('session')
   pg.locator('#jr-kg').fill('14');pg.locator('#jr-reps').fill('8');act('jr-set');pg.locator('.lift-status').wait_for()
   pg.screenshot(path='review/session-progress.png');act('jr-tab:history');act('jr-tab:sets')
   nav('food');audit('food');pg.locator('.mealrecord').first.click();pg.wait_for_timeout(500)

@@ -1,7 +1,7 @@
 ﻿/* Retain the existing select as the form value and dispatch the original change event. */
 (()=>{
  function install(select){
-   if(select.multiple || select.dataset.refPicker!==undefined)return;
+   if(select.closest('dialog') || select.multiple || select.dataset.refPicker!==undefined)return;
    select.dataset.refPicker='';
    const trigger=document.createElement('button');
    trigger.type='button';trigger.className='ref-picker';
@@ -24,7 +24,7 @@
      });
      const close=document.createElement('button');close.type='button';close.textContent='Закрыть';close.onclick=()=>sheet.close();sheet.append(close);
      document.body.append(sheet);sheet.addEventListener('close',()=>{sheet.remove();if(trigger.isConnected)trigger.focus();},{once:true});
-     window.ritmOwnPanel?.(sheet);sheet.showModal();sheet.querySelector('[aria-pressed=true]')?.focus();
+     window.ritmOwnPanel?.(sheet,()=>trigger.click(),trigger);sheet.showModal();sheet.querySelector('[aria-pressed=true]')?.focus();
    };
  }
  const scan=node=>{if(node.nodeType!==1)return;if(node.matches('select'))install(node);else node.querySelectorAll('select').forEach(install);};

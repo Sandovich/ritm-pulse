@@ -8,7 +8,7 @@ async function init(){
     const revision=new URL(self.location.href).searchParams.get('rev');
     if(revision)moduleUrl.searchParams.set('rev',revision);
     const response=await fetch(moduleUrl);
-    if(!response.ok)throw Error('РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ '+name);
+    if(!response.ok)throw Error('Не удалось загрузить '+name);
     return [name,await response.text()];
   }));
   const interpreter=loadPyodide({indexURL:runtimeBase}).then(async runtime=>{
