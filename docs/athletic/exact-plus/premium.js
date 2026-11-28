@@ -503,8 +503,15 @@ function trainingSettings() {
     '<div class="item"><div>'+label('После паузы')+'<h3>Вернуться к плану</h3></div>'+b('5 минут','comeback','linebtn','repeat-2')+'</div>'+
     b('Настроить занятия','context:training','textbtn');
 }
+let openWorkoutId='', returningToWorkout=false;
 function workout(){
- const w=work(detail), familiar=read('work-intro-'+w.id);
+ const w=work(detail);
+ if(openWorkoutId!==w.id){
+   openWorkoutId=w.id;
+   returningToWorkout=Boolean(read('work-intro-'+w.id));
+   if(!returningToWorkout)save('work-intro-'+w.id,true);
+ }
+ const familiar=returningToWorkout;
  const intro=familiar?head(w.title,'Самостоятельно'):detailCover({art:w.pic,eyebrow:'Самостоятельно · '+w.gear,title:w.title,note:w.cue});
  const instructions='<details'+(familiar?'':' open')+'><summary>Подготовка к занятию</summary><ol class="steps">'+w.steps.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol></details>';
  return intro+'<h2>'+({studio:'Записать свою разминку',strength:'Записать свои упражнения',walk:'Записать свою прогулку'})[w.id]+'</h2>'+(familiar?'':instructions)+'<div class="card">'+label('Таймер · выбранный отрезок')+'<div id="timer" class="timer">'+timeText()+'</div><div class="row">'+b(activeSet?'Пауза':'Старт','timer','btn',activeSet?'pause':'play')+b('Сбросить','timerreset','linebtn')+'</div></div>'+(w.id==='walk'?'':'<div class="grid">'+field('sets','Подходов',sets,'number','min="1" max="50"')+field('reps','Повторений',reps,'number','min="1" max="300"')+'</div>')+b('Открыть дневник подходов','go:journalTrain','btn full','activity')+b('Записать занятие','workdone:'+w.id,'btn full','check')+b('Техника и варианты','tech:'+w.id,'linebtn full','circle-play')+(familiar?instructions:'')+muted('Демонстрационный блок. Интенсивность и технику сверяй со своим тренером.');}
@@ -701,6 +708,7 @@ const lifecycle=demo?createRitmLifecycle({read,save,route,draw,b,e,I,label,muted
 if(lifecycle)Object.assign(screens,{'season-story':lifecycle.journey,'next-season':lifecycle.offer,'league-desk':lifecycle.desk,'league-review':()=>lifecycle.review(detail),'league-support':lifecycle.support});
 let lastPulseSource='',offerObserver;
 function draw(){if(!S)return;
+ if(view!=='work')openWorkoutId='';
  if(offlineJournal){document.body.dataset.screen='journalTrain';$('#head').textContent='ritm. · Дневник без сети';$('#nav').innerHTML='';$('#content').innerHTML=journals.train();return;}const root=['today','train','pulse','food','store'],ballot=view==='choice'&&choice.isBallot(detail)&&stack.length===0,first=ballot||['intro','name','dna','invite','invitation','recover'].includes(view);
  document.body.classList.toggle('home-active',view==='today');
  document.body.dataset.screen=view;
@@ -824,9 +832,9 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
  case 'weekcart':{let cart=read('cart')||{};for(const m of weekMenu())cart[m.id]=(cart[m.id]||0)+portions;save('cart',cart);route('food-tools','cart');break;}case 'cartclear':homeSheet('Очистить список покупок?',b('Очистить список','cart-empty','btn full')+b('Оставить продукты','sheetclose','textbtn full'));break;case 'cart-empty':save('cart',{});document.querySelector('#home-sheet')?.close();draw();break;
  case 'mealaction':reply=null;privateAction=true;recipeChoice=v;taskKind='food';activeGame='';route('action');break;
  case 'gear':save('equip',v);draw();break;case 'work':if(trainingKey!==v||(!activeSet&&timerBudget!==Math.min(time,work(v).mins))){stopTimer();left=Math.min(time,work(v).mins)*60;trainingKey=v;timerBudget=Math.min(time,work(v).mins);}route('work',v);break;
- case 'timer':save('work-intro-'+detail,true);if(activeSet)stopTimer();else{activeSet=true;const end=Date.now()+left*1000;activeClock=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#timer'))$('#timer').textContent=timeText();if(!left){stopTimer();if(view==='work')draw();notice('Отрезок завершён.');}},250);}draw();break;
+ case 'timer':if(activeSet)stopTimer();else{activeSet=true;const end=Date.now()+left*1000;activeClock=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#timer'))$('#timer').textContent=timeText();if(!left){stopTimer();if(view==='work')draw();notice('Отрезок завершён.');}},250);}draw();break;
  case 'timerreset':stopTimer();left=Math.min(time,work(detail).mins)*60;draw();break;case 'session-history':route('session-history',v);break;case 'tech':route('tech',v);break;
- case 'workdone':{sets=v==='walk'?1:Number($('#sets').value);reps=v==='walk'?1:Number($('#reps').value);if(!Number.isInteger(sets)||sets<1||sets>50||!Number.isInteger(reps)||reps<1||reps>300)throw Error('Проверь число подходов и повторений.');save('work-intro-'+v,true);stopTimer();pendingWorkout={workout:v,sets,reps};reply=null;privateAction=true;taskKind=v==='walk'?'walk':'move';time=Math.min(time,work(v).mins);activeGame='';route('action');break;}
+ case 'workdone':{sets=v==='walk'?1:Number($('#sets').value);reps=v==='walk'?1:Number($('#reps').value);if(!Number.isInteger(sets)||sets<1||sets>50||!Number.isInteger(reps)||reps<1||reps>300)throw Error('Проверь число подходов и повторений.');stopTimer();pendingWorkout={workout:v,sets,reps};reply=null;privateAction=true;taskKind=v==='walk'?'walk':'move';time=Math.min(time,work(v).mins);activeGame='';route('action');break;}
  case 'solo':if(Object.hasOwn(SoloPlans,v))route('solo',v);break;
  case 'solo-start':if(!Object.hasOwn(SoloPlans,v))break;
    await write('solo-select',{plan:v});save('entered',true);stack=[['today','']];return handle('solo-next:'+v);

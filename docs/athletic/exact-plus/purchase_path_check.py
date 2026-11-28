@@ -54,7 +54,15 @@ def run(browser, capture, video_dir=None):
     step=sheet.locator('.planline').first
     step.tap()
     expect(page.locator('dialog[open]')).to_have_count(0)
-    expect(page.locator('body')).not_to_have_attribute('data-screen','today')
+    expect(page.locator('body')).to_have_attribute('data-screen','work')
+    instructions=page.locator('details').filter(has_text='Подготовка к занятию')
+    expect(instructions).to_have_attribute('open','')
+    nav('today')
+    page.locator('.planline').first.tap()
+    expect(instructions).not_to_have_attribute('open','')
+    expect(page.locator('[data-a="timer"]')).to_be_in_viewport()
+    act('timer')
+    act('timer')
 
     nav('food')
     expect(page.locator('.food-entry button')).to_be_in_viewport()

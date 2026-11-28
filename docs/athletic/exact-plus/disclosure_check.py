@@ -82,7 +82,7 @@ def exercise(browser, stage, capture, axe):
                               has_touch=True, device_scale_factor=1, locale='ru-RU',
                               timezone_id='Europe/Moscow', service_workers='block')
     page = ctx.new_page()
-    page.goto(BASE + '?screen=today&profile=review')
+    page.goto(BASE + '?screen=today&profile=review', wait_until='domcontentloaded', timeout=90000)
     page.locator('.weekbox').wait_for(timeout=90000)
     nav(page, 'train').tap()
     page.locator('.themes').wait_for()
