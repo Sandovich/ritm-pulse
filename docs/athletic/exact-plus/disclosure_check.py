@@ -127,13 +127,20 @@ def exercise(browser, stage, capture, axe):
     expect(row).to_be_visible()
     summary.evaluate('s=>window.scrollTo(0,scrollY+s.getBoundingClientRect().top-32)')
     screenshot(page, 'pulse', stage, capture)
-    pulse_gaps = [measure_gap(event, invite), measure_gap(invite, moves)]
+    if stage == 'before':
+        pulse_gaps = [measure_gap(event, invite), measure_gap(invite, moves)]
+    else:
+        create = page.locator('.pulse-create')
+        pulse_gaps = [measure_gap(event, moves), measure_gap(moves, create)]
     row_gaps = []
     if stage == 'after':
         expect(nav(page, 'pulse')).to_have_attribute('aria-current', 'page')
         expect(page.locator('#nav [aria-current]')).to_have_count(1)
         audit(page, axe)
-        assert 12 <= pulse_gaps[0] <= 16 and 20 <= pulse_gaps[1] <= 24, pulse_gaps
+        assert 20 <= pulse_gaps[0] <= 24 and pulse_gaps[1] >= 12, pulse_gaps
+        expect(invite).to_be_hidden()
+        create.locator('summary').tap()
+        expect(invite).to_be_visible()
         # Measure with long Russian copy, including a single unbroken word.
         row.locator('small').evaluate("el=>el.textContent='Прогуляться по набережной после работы / Выполнить восстановительную тренировку дома · '+ 'длинноеслово'.repeat(5)")
         for width in (320, 375, 390, 430):

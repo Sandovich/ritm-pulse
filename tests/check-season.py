@@ -21,7 +21,8 @@ t=1795639930
 for w in ('a','b','c'):op(w,'allocate',t,channel='direct')
 v=season.state(c,'a',t)['allocation'];op('a','allocate',t+1,channel='artem');assert season.state(c,'a',t)['allocation']==v
 op('a','exposure',t,step='offers');b=op('a','book',t+1,sku='DUO')['ref'];assert b==op('a','book',t+2,sku='DUO')['ref']
-err(lambda:op('a','book',t+3,sku='RESET'));sales.record(c,b,'demo','paid',549000,t+5,'artem');sales.record(c,b,'demo','paid',549000,t+5,'artem')
+extra=op('a','book',t+3,sku='RESET')['ref'];assert extra!=b
+sales.record(c,b,'demo','paid',549000,t+5,'artem');sales.record(c,b,'demo','paid',549000,t+5,'artem')
 sales.record(c,b,'ret','refund',100000,t+8,'artem');sales.record(c,b,'ret2','refund',449000,t+9,'artem');err(lambda:sales.record(c,b,'bad','refund',1,t+10,'artem'))
 for cut,expected in [(t+4,'1 1 0 0 0 0.0 0.0'),(t+6,'1 1 1 1 2 5490.0 5490.0'),(t+10,'1 1 1 0 0 0.0 0.0')]:
     with contextlib.redirect_stdout(io.StringIO()) as capture:sales.report(c,cut)

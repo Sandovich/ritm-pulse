@@ -29,7 +29,13 @@ def request(raw):
                 result=core.snapshot(c,actor,t)
             elif route.path=='/demo/receipt':
                 from demo_ledger import record
-                booking = c.execute("SELECT ref,price FROM bookings WHERE person=? AND sku IN ('RESET','TRAIN','NUTRI')", (actor,)).fetchone()
+                order_ref = query['body'].get('ref')
+                if order_ref is None:
+                    # A previous client could identify its only payable order implicitly.
+                    candidates = c.execute("SELECT ref FROM bookings WHERE person=? AND sku IN ('RESET','TRAIN','NUTRI') LIMIT 2", (actor,)).fetchall()
+                    if len(candidates)==1:
+                        order_ref=candidates[0][0]
+                booking = c.execute("SELECT ref,price FROM bookings WHERE person=? AND ref=? AND sku IN ('RESET','TRAIN','NUTRI')", (actor,order_ref)).fetchone()
                 kind = query['body'].get('kind')
                 core.need(booking and kind in ('paid','refund'), 'Сначала открой заявку на сезон с учебной оплатой.')
                 ref, price = booking
@@ -39,7 +45,7 @@ def request(raw):
                 record(c,ref,op,kind,price*100,previous[0] if previous else t,'direct')
                 result=core.snapshot(c,actor,t)
             elif route.path=='/demo/renewal':
-                order=core.season.state(c,actor,t)['booking']
+                order=next((o for o in core.season.product_orders(c,actor,t) if o['sku']=='RESET'),None)
                 kind=query['body'].get('kind')
                 core.need(order and order['sku']=='RESET','Сначала выбери RESET LEAGUE.')
                 c.execute("""CREATE TABLE IF NOT EXISTS demo_renewals(

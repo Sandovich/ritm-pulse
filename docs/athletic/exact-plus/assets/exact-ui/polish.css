@@ -232,3 +232,41 @@ body[data-screen=solo] main :is(h1,li,button),body[data-screen=expert] main butt
   row-gap: 5px;
   overflow-wrap: anywhere;
 }
+
+.exact .today-next {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;
+  width:100%;padding:12px 16px;margin-block:0 12px;background:#252d1d;
+  border:1px solid #566431;border-radius:16px;text-align:start;
+}
+.today-next svg,.today-next small{color:var(--lime)}
+.today-next b,.today-next small{display:block}
+.planhead small,.plan-summary{color:var(--muted)}
+.food-entry,.format-switch,.lc-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.food-entry{justify-content:space-between;margin-block:12px}
+.food-entry span{font-size:13px}.food-entry b{display:block}
+.food-entry .btn{min-height:44px;padding-inline:14px}
+.format-switch{margin-block:12px}
+.format-switch button,.lc-tabs button[aria-pressed]{
+  min-height:44px;padding:8px 12px;border-radius:12px;color:var(--ink);background:var(--surface);
+}
+.format-switch button[aria-pressed=true],.lc-tabs button[aria-pressed=true]{background:var(--lime);color:#101113}
+.compare-list,.pulse-create>div{display:grid;gap:12px}
+.owned-programs{display:grid;gap:12px;margin-block:12px}
+main .compare-offer{
+  width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px 14px;padding:14px 16px;text-align:start;border-radius:16px;background:var(--surface);
+}
+.compare-copy{display:grid;gap:4px;flex:1 1 165px;min-width:0}
+.compare-copy strong{font-size:var(--type-cardTitle);font-weight:var(--weight-cardTitle)}
+.compare-copy span,.compare-copy small{font-weight:400;font-size:13px;color:var(--muted)}
+.compare-price{display:flex;align-items:center;gap:8px;color:var(--lime);font-weight:600}
+.pulse-events details>summary{min-height:44px;padding-block:10px}
+.pulse-create[open]>div{margin-block-start:12px}
+.exact .pulse-ongoing{margin:16px 0 8px}
+/* A skip-link or native modal restoration can also focus the main landmark. */
+#content:focus-visible{outline:none}
+#content:focus-visible h1{text-decoration:underline;text-decoration-color:var(--lime);text-underline-offset:.2em}
+main .foodhero>.art-frame::after{
+  background:linear-gradient(90deg,#101113 0%,transparent 24%,transparent 87%,#101113 100%),
+             linear-gradient(0deg,#101113 0%,transparent 23%,transparent 78%,#101113 100%);
+}

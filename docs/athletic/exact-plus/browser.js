@@ -15,7 +15,7 @@ if(meetingRoot && 'serviceWorker' in navigator) navigator.serviceWorker.register
 function worker(){
   if (!previewWorker) {
     performance.mark('ritm-worker-start');
-    previewWorker=new Worker('./worker.js?rev=ux1'+(reviewProfile?'&profile=review':'')+(homeScenario?'&scenario=home':''));
+    previewWorker=new Worker('./worker.js?rev=paths1'+(reviewProfile?'&profile=review':'')+(homeScenario?'&scenario=home':''));
     engineReady=false;
     startTimer=setTimeout(workerError,90000);
     previewWorker.onmessage=receive;previewWorker.onerror=workerError;

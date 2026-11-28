@@ -39,7 +39,7 @@ def report(c,cut):
         FROM visitors v JOIN exposures e USING(person) WHERE v.arm=? AND e.at<=?""",(arm,cut)).fetchone()
         print('Обещание',arm,'увидели / нажали CTA',*vals)
     viewers=c.execute("SELECT count(*) FROM exposures WHERE step='offers' AND at<=?",(cut,)).fetchone()[0]
-    for k in ('FOOD','RESET','DUO'):
+    for k in ('FOOD','RESET','DUO','TRAIN','NUTRI'):
         rows=c.execute("""SELECT b.seats,MAX(CASE WHEN r.kind='paid' THEN 1 ELSE 0 END), COALESCE(SUM(CASE WHEN r.kind='paid' THEN r.kopeks ELSE -r.kopeks END),0),
         MAX(CASE WHEN r.kind='paid' AND r.partner='artem' THEN 1 ELSE 0 END) FROM bookings b LEFT JOIN receipts r ON b.ref=r.ref AND r.at<=?
         WHERE b.sku=? AND b.at<=? GROUP BY b.ref""",(cut,k,cut)).fetchall()

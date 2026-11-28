@@ -128,7 +128,7 @@ const hero = ({art,kicker,title,note,action}) => {
  return '<button class="art-detail" data-composition="'+role+'" data-a="'+e(action)+'">'+RitmMedia.frame(role,art)+'<span class="media-copy"><small>'+e(kicker)+'</small><strong>'+e(title)+'</strong><span>'+e(note)+'</span></span></button>';
 };
 const face = member => RitmVisual.figure(member,demo,e);
-const programs = createProgramViews({programCard,expertCard,featuredProgram,state:()=>S, photo,I,b,e,label,head,num});
+const programs = createProgramViews({programCard,expertCard,featuredProgram,orders,paidOrder,state:()=>S, photo,I,b,e,label,head,num});
 const choice = window.RitmChoice({state:()=>S, write, route, draw, notice, e, b, I, face, label, demo, heartbeat});
 const rewardLine = reward => reward ? '<span class="duel-reward">'+I('hand-heart',19)+'<span><small>Ваша награда</small><b>'+e(reward)+'</b></span></span>' : '';
 const eventTime = stamp => S.server_time-stamp<86400?RitmHome.relative(stamp,S.server_time):new Date(stamp*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
@@ -199,7 +199,7 @@ function today(){
  return head('Время для себя.',date)+metrics+'<div class="between"><h2>Твой план</h2>'+b(time+' мин','quicktime','chip','clock')+'</div>'+main+alternative+
  (incoming()?RitmHome.pulse(S,helpers):b('Пригласить друга на неделю','setup:duel','club-social full','users'))+
  (seatActive()?helpers.personal:'<button class="compact-program" data-a="product:RESET">'+photo('athlete','')+'<span><small>Групповой сезон · 28 дней</small><b>RESET LEAGUE</b><small>Тренировки и питание с экспертами</small><em>'+num(Catalog.RESET.price)+' ₽</em></span></button>')+b('Мой прогресс','go:journalStats','linebtn full','activity')+b(food?'Выбрать тренировку':'Выбрать ужин',food?'go:train':'go:food','textbtn full')+
- (S.booking?.paid_kopeks>S.booking?.refunded_kopeks?'':expertRow(food?'food':'train'));
+ (orders().some(paidOrder)?'':expertRow(food?'food':'train'));
 }
 function homeSheet(title,body) {
   const current=document.getElementById('home-sheet');
@@ -217,11 +217,8 @@ function showHomeTime() {
   document.getElementById('home-sheet').dataset.picker='quick';
 }
 function showHomePlan() {
-  const w=RitmHome.week(S,weekly);
-  const duel=S.games.find(g=>g.mode==='duel'&&g.active);
-  const links=[['Записать действие','action:move'],['Подстроить план','go:ai'],['Тренировки','go:train'],['Экспертные разборы','go:experts'],['Программы и сезоны','go:store']];
-  if(duel)links.push(['Моя дуэль','game:'+duel.id]);
-  homeSheet('Мой план',muted(w.caption+'. Выбери, сколько времени есть сегодня.')+times()+'<div class="exact sheet-plan">'+planRows()+'</div><div class="sheet-links">'+links.map(([t,id])=>b(t,id,'','arrow-right')).join('')+'</div>');
+  const steps=dayPlan();
+  homeSheet('Мой план',muted('Сколько времени есть сегодня?')+times()+'<p class="plan-summary">'+e(planSummary(steps))+'</p><div class="exact sheet-plan">'+planRows(steps)+'</div>'+b('Настроить личный план','go:seasonplan','textbtn','settings'));
 }
 const times=()=>'<div class="chips">'+[5,10,20,30,60].map(v=>b(v+' мин','time:'+v,'chip '+(v===time?'on':''))).join('')+'</div>';
 const goalCards={
@@ -299,10 +296,13 @@ function pulseEvents() {
   const event=incoming();
   const inviteTools='<div class="pulse-tools">'+b('Устроить дуэль','setup:duel','linebtn','swords')+
     b('Совместное время','together','linebtn','clock')+'</div>';
-  return '<div class="pulse-events">'+(circles.length>1?groups:'')+b('Добавить круг','create:circle','textbtn','users')+
-    (event?RitmHome.pulse(S,homeHelpers()):'')+choice.modeMenu()+inviteTools+b('Настроить поддержку','context:social','textbtn')+
+  const ongoing=S.games.filter(g=>g.active&&(g.mode==='relay'||g.proposed)).map(g=>
+    b(g.proposed?'Договорённость · '+new Date(g.proposed*1000).toLocaleDateString('ru-RU'):'Эстафета · '+(g.name||'Открыть ход'),
+      'game:'+g.id,'linebtn full',g.proposed?'clock':'repeat-2')).join('');
+  return '<div class="pulse-events">'+(event?RitmHome.pulse(S,homeHelpers()):'')+choice.historyRows()+ongoing+(circles.length>1?groups:'')+
+    '<details class="pulse-create"><summary>Начать новое с другом</summary><div>'+choice.invitationCard()+inviteTools+b('Добавить круг','create:circle','textbtn','users')+'</div></details>'+
     (entries||circles.length?'<details><summary>История круга</summary>'+(entries||muted('Когда участник поделится делом, оно появится здесь.'))+'</details>':'')+
-    '<div class="pulse-tools">'+b('Записать своё дело','action:move','linebtn','plus')+b('Приватность','go:privacy','linebtn','lock')+'</div></div>';
+    '<details><summary>Мои действия и настройки</summary><div class="pulse-tools">'+b('Записать своё дело','action:move','linebtn','plus')+b('Настроить поддержку','context:social','textbtn')+b('Приватность','go:privacy','linebtn','lock')+'</div></details></div>';
 }
 function actionScreen(){let m=recipe(recipeChoice);return head(reply?'Ответить своим делом':'Моё действие',reply?'PULSE':'План на сегодня')+'<div class="chips">'+Object.entries(labels).map(([k,v])=>b(v,'kind:'+k,'chip '+(k===taskKind?'on':''))).join('')+'</div><h2>Доступное время</h2>'+times()+'<div class="card">'+(taskKind==='food'?label('FOOD')+'<h3>'+e(m?.name||'Выбери блюдо')+'</h3>'+b('Выбрать другое блюдо','go:food','textbtn'):label('Твой план')+'<h3>'+e(pendingWorkout?work(pendingWorkout.workout).title:taskKind==='walk'?'Прогулка в своём темпе':'Своя разминка или упражнение')+'</h3>'+muted('Выбери движение из своего согласованного плана.'))+'</div>'+(reply||S.games.some(g=>g.mode==='circle')?'<label class="checks"><input type="checkbox" id="visible" '+(!privateAction||reply?'checked':'')+(reply?' disabled':'')+'>Поделиться видом действия с кругом</label>':'')+b(reply?'Ответить импульсом':'Отметить выполнение','complete','btn full','check')+b('Сегодня сложно · короткая версия','short','textbtn');}
 
@@ -316,8 +316,9 @@ function arena() {
 }
 function setup(){const texts={duel:['Дуэль 1 на 1','У каждого своё дело. Счёт растёт за регулярность.'],relay:['Передать ход','Сначала выполни своё дело. После передачи у друга есть 24 часа на ответ.'],team:['Командная цель','Соберите круг до четырёх человек. Цель — чтобы каждый участник отметил хотя бы одно дело за неделю.'],week:['Недельный челлендж','Семь дней и одно очко за день. Используются правила дуэли.'],together:['Вместе по времени','Предложи время встречи. Каждый выполнит своё действие.']},x=texts[arenaMode];return head(x[0],'Арена')+muted(x[1])+'<div class="card">'+label('Моя часть')+'<div class="chips">'+Object.entries(labels).map(([k,v])=>b(v,'gamekind:'+k,'chip '+(gameKind===k?'on':''))).join('')+'</div>'+(arenaMode==='duel'?field('duel-reward','Символическая награда, по желанию',duelReward,'text','maxlength="80" placeholder="Победитель выбирает фильм"')+'<small>Фильм, маршрут прогулки или совместное событие. Без денег и ставок.</small>':'')+(arenaMode==='together'?field('slot','Когда удобно вместе',calendarSlot,'datetime-local'):'')+'</div>'+(arenaMode==='duel'?'<section class="club-invite">'+label('Так увидит друг')+'<h2>Давай неделю держать ритм?</h2><p>Мой выбор — '+e(labels[gameKind])+'. Ты выбираешь своё действие. За день засчитывается одна отметка.</p><small id="reward-preview">'+e(duelReward)+'</small></section>':'')+b('Создать приглашение','create-mode','btn full','link');}
 function game(){const g=S.games.find(x=>x.id===detail);if(!g)return head('Игра завершена')+b('В Арену','go:arena');const my=g.participants.find(x=>x.id===S.profile.id),m=g.mode;let title=m==='circle'?'Команда':m==='duel'?'Дуэль недели':'Эстафета';const teamCount=g.participants.filter(p=>S.feed.some(x=>x.circle===g.id&&x.person===p.id&&x.at>=S.server_time-7*86400)).length;
-return head(title,m==='duel'?'7 дней · регулярность':'PULSE')+rewardLine(g.reward)+(m==='duel'&&g.starts?'<div class="exact">'+duelScore(g)+'</div>'+muted('До '+friendlyDay(new Date((g.starts+10800+6*86400)*1000).toISOString().slice(0,10))+' включительно · одно очко за день.')+muted((my?.days.includes(S.day)?'Сегодня засчитано · ':'Твоё действие · ')+(labels[my?.kind]||'Действие')):'')+(m==='circle'?'<div class="card"><h3>Цель команды за 7 дней</h3><p class="num">'+teamCount+' / '+g.participants.length+'</p><small>Участники, поделившиеся хотя бы одним действием.</small></div>':'')+g.participants.map(p=>'<div class="card"><div class="between"><div class="person">'+face(p)+'<div><h3>'+e(p.id===S.profile.id?'Ты':p.name||'Друг')+'</h3><small>'+labels[p.kind]+'</small></div></div><b>'+p.days.length+(m==='duel'?' / 7':'')+'</b></div>'+(m==='duel'?'<div class="meter"><i style="width:'+pct(p.days.length,7)+'%"></i></div>':'')+muted(p.days.length?'Отметки · '+p.days.map(friendlyDay).join(' · '):'Пока нет отметок.')+'</div>').join('')+(g.proposed?muted('Предложенное время · '+new Date(g.proposed*1000).toLocaleString('ru-RU')):'')+
-(g.token&&g.invite_open?b('Пригласить друга','share:'+g.id,'btn full','link'):'')+(m==='duel'&&g.starts&&g.active&&my&&!my.days.includes(S.day)||m==='relay'&&g.active&&g.host!==S.profile.id&&!my.days.length?b(moveLabel(my?.kind),'play:'+g.id,'btn full','check'):'')+(m==='duel'&&!g.active&&g.starts?b('Предложить реванш','setup:duel','linebtn full','repeat-2'):'')+(m==='circle'?b('Покинуть круг','leave:'+g.id,'linebtn','user'):'');}
+const turn=(m==='duel'&&g.starts&&g.active&&my&&!my.days.includes(S.day)||m==='relay'&&g.active&&g.host!==S.profile.id&&!my.days.length?b(moveLabel(my?.kind),'play:'+g.id,'btn full','check'):'');
+return head(title,m==='duel'?'7 дней · регулярность':'PULSE')+rewardLine(g.reward)+(m==='duel'&&g.starts?'<div class="exact">'+duelScore(g)+'</div>'+muted('До '+friendlyDay(new Date((g.starts+10800+6*86400)*1000).toISOString().slice(0,10))+' включительно · одно очко за день.')+muted((my?.days.includes(S.day)?'Сегодня засчитано · ':'Твоё действие · ')+(labels[my?.kind]||'Действие')):'')+(m==='circle'?'<div class="card"><h3>Цель команды за 7 дней</h3><p class="num">'+teamCount+' / '+g.participants.length+'</p><small>Участники, поделившиеся хотя бы одним действием.</small></div>':'')+turn+(m==='duel'&&g.starts?'<details><summary>Отметки участников</summary>':'')+g.participants.map(p=>'<div class="card"><div class="between"><div class="person">'+face(p)+'<div><h3>'+e(p.id===S.profile.id?'Ты':p.name||'Друг')+'</h3><small>'+labels[p.kind]+'</small></div></div><b>'+p.days.length+(m==='duel'?' / 7':'')+'</b></div>'+(m==='duel'?'<div class="meter"><i style="width:'+pct(p.days.length,7)+'%"></i></div>':'')+muted(p.days.length?'Отметки · '+p.days.map(friendlyDay).join(' · '):'Пока нет отметок.')+'</div>').join('')+(m==='duel'&&g.starts?'</details>':'')+(g.proposed?muted('Предложенное время · '+new Date(g.proposed*1000).toLocaleString('ru-RU')):'')+
+(g.token&&g.invite_open?b('Пригласить друга','share:'+g.id,'btn full','link'):'')+(m==='duel'&&!g.active&&g.starts?b('Предложить реванш','setup:duel','linebtn full','repeat-2'):'')+(m==='circle'?b('Покинуть круг','leave:'+g.id,'linebtn','user'):'');}
 function mealsFiltered(){let list=dishes();if(onlyFav){let fav=read('favs')||[];list=list.filter(m=>fav.includes(m.id));}if(qPantry){const terms=pantry.toLowerCase().split(/[,\s]+/).filter(Boolean);if(terms.length)return list.map(m=>[m,terms.filter(t=>m.ing.some(([n])=>n.toLowerCase().includes(t))).length]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);}return list.filter(m=>m.type===mt);}
 function weekMenu(){
  const cap=S.dna?.goal==='Питание в будни'?Number(S.dna.minutes):parseInt(S.season?.plan?.cooking);
@@ -328,7 +329,7 @@ function currentDinner(menu=weekMenu()){
  return menu.find(m=>m.id===read('dinner-id'))||menu[index%menu.length];
 }
 function foodTabs(current){
- const tabs=[['diary','Дневник','go:journalFood'],['week','Мой рацион','food-section:week'],['recipes','Рецепты','food-section:recipes'],['cart','Покупки','food-section:cart']];
+ const tabs=[['diary','Дневник','go:journalFood'],['week','Меню','food-section:week'],['recipes','Рецепты','food-section:recipes'],['cart','Покупки','food-section:cart']];
  return '<nav class="food-tabs" aria-label="Разделы питания">'+tabs.map(([id,title,action])=>'<button type="button" data-a="'+action+'" '+(id===current?'aria-current="page"':'')+'>'+title+'</button>').join('')+'</nav>';
 }
 function foodTools() {
@@ -493,18 +494,23 @@ function trainingSettings() {
   const equip=read('equip')||(['Без оборудования','Есть инвентарь'].includes(S.dna?.gear)?S.dna.gear:'Все'), list=Workouts.filter(w=>equip==='Все'||w.gear===equip);
   const places={'Для тебя':null,'Дома':['studio','strength'],'В зале':['strength','studio'],'На улице':['walk']};
   const place=trainingPlace, tracks=list.filter(w=>!places[place]||places[place].includes(w.id));
-  const logged=journals.history()+(S.history||[]).filter(a=>a.kind!=='food').slice(0,5).map(a=>'<div class="item"><small>'+e(a.day)+'</small><b>'+
+  const sessions=journals.history();
+  const marks=(S.history||[]).filter(a=>a.kind!=='food').slice(0,5).map(a=>'<div class="item"><small>'+e(a.day)+'</small><b>'+
     (a.workout?e(work(a.workout).title):labels[a.kind])+' · '+a.minutes+' мин'+(a.workout&&a.workout!=='walk'?' · '+a.sets+' × '+a.reps:'')+'</b></div>').join('');
-  return head('История тренировок')+(logged||muted('Здесь появятся записанные занятия.'))+'<h2>Подбор занятий</h2>'+programs.active()+times()+
+  return head('История тренировок')+(sessions?'<h2>Занятия с подходами</h2>'+sessions:'')+(marks?'<h2>Отметки активности</h2>'+marks:'')+(!sessions&&!marks?muted('Здесь появятся записанные занятия.'):'')+'<h2>Подбор занятий</h2>'+programs.active()+times()+
     '<div class="rail">'+['Все','Без оборудования','Есть инвентарь'].map(v=>b(v,'gear:'+v,'chip '+(equip===v?'on':''))).join('')+'</div><div class="ath-tabs">'+Object.keys(places).map(k=>b(k,'train-place:'+k,'chip '+(place===k?'on':''))).join('')+'</div>'+
     tracks.map(w=>row({art:w.pic,kicker:w.theme,title:w.title,note:w.mins+' мин',action:'work:'+w.id})).join('')+
     '<div class="item"><div>'+label('После паузы')+'<h3>Вернуться к плану</h3></div>'+b('5 минут','comeback','linebtn','repeat-2')+'</div>'+
     b('Настроить занятия','context:training','textbtn');
 }
-function workout(){const w=work(detail);return detailCover({art:w.pic,eyebrow:'Самостоятельно · '+w.gear,title:w.title,note:w.cue})+'<h2>'+({studio:'Записать свою разминку',strength:'Записать свои упражнения',walk:'Записать свою прогулку'})[w.id]+'</h2><ol class="steps">'+w.steps.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol><div class="card">'+label('Таймер · выбранный отрезок')+'<div id="timer" class="timer">'+timeText()+'</div><div class="row">'+b(activeSet?'Пауза':'Старт','timer','btn',activeSet?'pause':'play')+b('Сбросить','timerreset','linebtn')+'</div></div>'+(w.id==='walk'?'':'<div class="grid">'+field('sets','Подходов',sets,'number','min="1" max="50"')+field('reps','Повторений',reps,'number','min="1" max="300"')+'</div>')+b('Открыть дневник подходов','go:journalTrain','btn full','activity')+b('Записать занятие','workdone:'+w.id,'btn full','check')+b('Техника и варианты','tech:'+w.id,'linebtn full','circle-play')+muted('Демонстрационный блок. Интенсивность и технику сверяй со своим тренером.');}
+function workout(){
+ const w=work(detail), familiar=read('work-intro-'+w.id);
+ const intro=familiar?head(w.title,'Самостоятельно'):detailCover({art:w.pic,eyebrow:'Самостоятельно · '+w.gear,title:w.title,note:w.cue});
+ const instructions='<details'+(familiar?'':' open')+'><summary>Подготовка к занятию</summary><ol class="steps">'+w.steps.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol></details>';
+ return intro+'<h2>'+({studio:'Записать свою разминку',strength:'Записать свои упражнения',walk:'Записать свою прогулку'})[w.id]+'</h2>'+(familiar?'':instructions)+'<div class="card">'+label('Таймер · выбранный отрезок')+'<div id="timer" class="timer">'+timeText()+'</div><div class="row">'+b(activeSet?'Пауза':'Старт','timer','btn',activeSet?'pause':'play')+b('Сбросить','timerreset','linebtn')+'</div></div>'+(w.id==='walk'?'':'<div class="grid">'+field('sets','Подходов',sets,'number','min="1" max="50"')+field('reps','Повторений',reps,'number','min="1" max="300"')+'</div>')+b('Открыть дневник подходов','go:journalTrain','btn full','activity')+b('Записать занятие','workdone:'+w.id,'btn full','check')+b('Техника и варианты','tech:'+w.id,'linebtn full','circle-play')+(familiar?instructions:'')+muted('Демонстрационный блок. Интенсивность и технику сверяй со своим тренером.');}
 const timeText=()=>String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
 function experts(){
- const selected=Object.values(Experts).some(x=>x.product===S.booking?.sku&&S.booking.paid_kopeks>S.booking.refunded_kopeks);
+ const selected=Object.values(Experts).some(x=>paidOrder(orderFor(x.product)));
  return head(selected?'Твои специалисты':'Выбери специалиста','RITM EXPERT')+'<div class="media-grid">'+Object.keys(Experts).map(expertCard).join('')+'</div>'+muted('Демонстрационные портреты. Имена и квалификации будут опубликованы после подтверждения авторами.')+(demo?b('Рабочий кабинет · демо','go:league-desk','linebtn full','users'):'');
 }
 function expert(){
@@ -518,14 +524,16 @@ function expert(){
  b(S.interest.includes(detail+':consult')?'Интерес сохранён':'Оставить интерес к консультации','interest:'+detail+':consult','linebtn full');
 }
 const personalOffer = sku => sku === 'TRAIN' || sku === 'NUTRI';
-const seatActive=()=>S.booking?.sku==='RESET'&&S.booking.paid_kopeks>S.booking.refunded_kopeks;
+function orders(){return S.bookings || (S.booking ? [S.booking] : []);}
+function orderFor(sku){return orders().find(order=>order.sku===sku);}
+function paidOrder(order){return order && order.paid_kopeks>order.refunded_kopeks;}
+const seatActive=()=>paidOrder(orderFor('RESET'));
 function bookingView(k) {
-  const order=S.booking;
+  const order=orderFor(k);
   if(!order){
     const title=demo?(personalOffer(k)?'Оформить в демо':'Выбрать в демо'):'Оставить заявку';
     return b(title,'book:'+k,'btn full','arrow-right');
   }
-  if(order.sku!==k)return muted('У тебя уже есть заявка на «'+(Catalog[order.sku]?.title||order.sku)+'».')+b('Посмотреть свою заявку','product:'+order.sku,'linebtn full');
   const {paid_kopeks:paid,refunded_kopeks:refunded}=order;
   const status=refunded?(refunded===paid?'Возвращена вся сумма':'Частичный возврат'):paid?'Оплата подтверждена':'Ожидает оплаты';
   const receipt='<section class="order-state" tabindex="-1" aria-live="polite">'+label('Твоя заявка · '+order.ref)+'<h2>'+status+'</h2>'+
@@ -537,11 +545,12 @@ function bookingView(k) {
   const next=personalOffer(k)
     ? (k==='NUTRI' ? b('Открыть моё питание','go:food','btn full','utensils') : b('Открыть дневник тренировок','go:train','btn full','dumbbell'))
     : b('Открыть мой сезон','go:league-support','btn full','arrow-right');
-  return receipt+next+b('Оформить учебный возврат','refund-review','textbtn full');
+  const extra=k==='RESET'&&!orderFor('TRAIN')?b('Добавить личного тренера · '+num(Catalog.TRAIN.price)+' ₽','product:TRAIN','linebtn full','arrow-right'):'';
+  return receipt+next+extra+b('Оформить учебный возврат','refund-review','textbtn full');
 }
 function product(){
   const k=Object.hasOwn(Catalog,detail)?detail:'RESET',x=Catalog[k],league=k==='RESET';
-  const amount=S.booking?.sku===k?S.booking.price:x.price;
+  const amount=orderFor(k)?.price??x.price;
   if(personalOffer(k)){
     return detailCover({art:x.pic,eyebrow:'Индивидуальное сопровождение',title:x.title,note:x.who})+
       '<div class="offer-price"><strong>'+num(amount)+' ₽</strong><small>За 28 дней · один человек · разовая оплата</small></div>'+
@@ -572,7 +581,7 @@ function profile() {
   if(demo&&seatActive())links.unshift(['league-support','Мой RESET LEAGUE','users']);
   return head(S.profile.name||'Мой профиль','RITM PROFILE')+'<div class="profile-plan">'+RitmHome.summary(S,homeHelpers())+'</div>'+
     '<div class="stat-pair">'+[['Тренировки',hist.filter(x=>x.kind==='move').length],['Дни питания',new Set(hist.filter(x=>x.kind==='food').map(x=>x.day)).size]].map(([k,n],i)=>'<button data-a="go:'+(i?'journalFood':'journalStats')+'">'+I(i?'utensils':'activity')+label(k)+'<strong>'+n+'</strong><small>За последние 8 недель</small></button>').join('')+'</div>'+
-    (personalOffer(S.booking?.sku)?b('Моя заявка · '+Catalog[S.booking.sku].title.toLowerCase(),'product:'+S.booking.sku,'linebtn full',S.booking.sku==='TRAIN'?'dumbbell':'utensils'):'')+
+    orders().filter(o=>personalOffer(o.sku)).map(o=>b('Моя заявка · '+Catalog[o.sku].title.toLowerCase(),'product:'+o.sku,'linebtn full',o.sku==='TRAIN'?'dumbbell':'utensils')).join('')+
     (S.season?muted('Твой сезон · день '+S.season.day+' из 28'):'')+'<div class="profile-links">'+links.map(([k,t,i])=>'<button class="choice" data-a="go:'+k+'"><span class="person">'+I(i,19)+t+'</span>'+I('chevron-right',16)+'</button>').join('')+'</div>';
 }
 function recap() {
@@ -613,24 +622,33 @@ function dayPlan(){
  const steps=food&&S.dna?.goal==='Питание в будни'?[food,movement]:[movement,...(food?[food]:[])];
  return steps.map((step,i)=>({...step,caption:(i?(steps[0].minutes+step.minutes<=time?'Затем · ':'На выбор · '):'')+step.kind+' · '+step.minutes+' мин'}));
 }
-function planRows(){
- return dayPlan().map(s=>panelButton(s.action,'planline',photo(s.image)+'<span><small>'+e(s.caption)+'</small><b>'+e(s.title)+'</b></span>'+I('chevron-right',20))).join('');
+function planSummary(steps){
+ const total=steps.reduce((sum,step)=>sum+step.minutes,0);
+ if(total>time)return 'Одно дело на выбор';
+ return steps.length+' '+formOf(steps.length,'дело','дела','дел')+' · '+total+' мин';
+}
+function planRows(steps){
+ return steps.map(s=>panelButton(s.action,'planline',photo(s.image)+'<span><small>'+e(s.caption)+'</small><b>'+e(s.title)+'</b></span>'+I('chevron-right',20))).join('');
 }
 function exactToday(){
  const progress=RitmHome.week(S,weekly), totals=['kcal','protein','fat','carbs'].map(key=>(S.food_log||[]).filter(x=>x.day===S.day).reduce((n,x)=>n+x[key]*x.grams/100,0));
  const minutes=(S.actions||[]).filter(x=>['move','walk'].includes(x.kind)).reduce((n,x)=>n+(Number(x.minutes)||0),0);
- const incomingItem=openChoice();
+ const incomingItem=openChoice(), steps=dayPlan(), next=steps[0];
+ const unfinished=S.workouts.find(w=>w.status==='active');
+ const nextAction=unfinished?'go:journalTrain':next.action;
+ const nextText=unfinished?'Продолжить тренировку':next.title;
  const bar=progress.days.map(d=>'<span><i class="'+(d.level?'lit':'')+'"></i>'+new Date(d.date+'T12:00:00Z').toLocaleDateString('ru',{weekday:'short'})+'</span>').join('');
  const metric=(action,title,ic,value,unit,graphic)=>panelButton(action,'xm', '<small>'+I(ic,17)+title+I('chevron-right',14)+'</small><div><span><strong>'+value+'</strong><label>'+unit+'</label></span>'+graphic+'</div>');
  const energy=[totals[1]*4,totals[2]*9,totals[3]*4],sum=energy.reduce((a,b)=>a+b,0);
  const macros='<span class="macros">'+energy.map((x,i)=>'<span>'+['Б','Ж','У'][i]+' '+Math.round(sum?100*x/sum:0)+'%<i style="--w:'+Math.round(sum?100*x/sum:0)+'%;--c:'+['#d5fc53','#dcad80','#92adc9'][i]+'"></i></span>').join('')+'</span>';
  return '<div class="exact">'+RitmMedia.hero('home/training','<small>'+new Date(S.day+'T12:00:00').toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})+'</small><h1>Твой день'+(S.profile.name?', '+e(S.profile.name):'')+'</h1><p>Движение · Питание · Баланс</p>','greet')+
+ panelButton(nextAction,'today-next',I(unfinished?'dumbbell':'arrow-right',20)+'<span><small>Следующее действие</small><b>'+e(nextText)+'</b></span>'+I('chevron-right',18))+
  panelButton('go:journalStats','weekbox','<div><b>Активность недели</b> <small>'+e(progress.caption)+'</small><div class="weekbars">'+bar+'</div></div><span class="xring" style="--p:'+Math.min(100,progress.percent)+'%"><b>'+progress.percent+'%</b></span>')+
  '<div class="xpair">'+metric('go:journalTrain','SMART TRAIN','dumbbell',minutes,'мин сегодня','<span class="activityticks">'+progress.days.map(d=>'<i class="'+(d.level?'lit':'')+'"></i>').join('')+'</span>')+metric('go:journalFood','SMART FOOD','utensils',Math.round(totals[0]),'ккал',macros)+'</div>'+
- '<div class="planhead"><h2>План на сегодня <small>'+time+' мин</small></h2>'+b('Весь план','homeplan','textbtn')+'</div>'+
- planRows()+
+ '<div class="planhead"><div><h2>План на сегодня</h2><small>Есть '+time+' мин · '+e(planSummary(steps))+'</small></div>'+b('Весь план','homeplan','textbtn')+'</div>'+
+ planRows(steps)+
  panelButton('go:pulse','invitebar',(incomingItem?face({id:incomingItem.owner,name:incomingItem.name}):I('zap',28))+'<span><small>PULSE · '+(incomingItem?'CHOICE':'Твой круг')+'</small><b>'+e(incomingItem?incomingItem.name+' предлагает выбрать ход':'Открыть события круга')+'</b></span>'+I('chevron-right',18))+
- (S.booking?.paid_kopeks>S.booking?.refunded_kopeks?programs.active():featuredProgram())+'</div>';
+ (orders().some(paidOrder)?programs.active():featuredProgram())+'</div>';
 }
 function exactPulse(){
  const circle=S.games.find(g=>g.mode==='circle'),members=(circle?.participants||[]).filter(x=>x.id!==S.profile.id),inv=openChoice();
@@ -639,10 +657,10 @@ function exactPulse(){
  const answered=(S.choices||[]).find(c=>c.role==='voter'&&c.selected);
  const choiceCta=inv?.name==='Лена'?'Выбрать для Лены':'Подтвердить выбор';
  const chosen=answered?.options.find(o=>o.id===answered.selected);
- const choiceBox=inv?'<section class="xchoice"><small>'+I('zap',19)+'Входящий CHOICE <time>'+e(eventTime(inv.created))+'</time></small><div class="sender">'+face({id:inv.owner,name:inv.name})+'<div><h2>'+e(inv.name)+' доверяет тебе выбор.</h2><p>Выбери, что '+e(inv.name||'друг')+' сделает сегодня.</p></div></div><div class="xpair">'+inv.options.map(o=>'<button aria-pressed="'+(picked?.id===inv.id&&picked.option===o.id)+'" data-a="pickinline:'+e(o.id)+'">'+I(o.kind==='move'?'dumbbell':o.kind==='food'?'utensils':'footprints',24)+'<span><b>'+e(o.id==='walk'?'Прогулка':o.title)+'</b><label>'+inv.minutes+' '+formOf(inv.minutes,'минута','минуты','минут')+'</label></span></button>').join('')+'</div><button class="btn confirm" data-a="voteinline" '+(picked?.id===inv.id?'':'disabled')+'>' +choiceCta+'　›</button></section>':
+ const choiceBox=inv?'<section class="xchoice"><small>'+I('zap',19)+'CHOICE · ждёт ответа <time>'+e(eventTime(inv.created))+'</time></small><div class="sender">'+face({id:inv.owner,name:inv.name})+'<div><h2>'+e(inv.name)+' доверяет тебе выбор.</h2><p>Выбери, что '+e(inv.name||'друг')+' сделает сегодня.</p></div></div><div class="xpair">'+inv.options.map(o=>'<button aria-pressed="'+(picked?.id===inv.id&&picked.option===o.id)+'" data-a="pickinline:'+e(o.id)+'">'+I(o.kind==='move'?'dumbbell':o.kind==='food'?'utensils':'footprints',24)+'<span><b>'+e(o.id==='walk'?'Прогулка':o.title)+'</b><label>'+inv.minutes+' '+formOf(inv.minutes,'минута','минуты','минут')+'</label></span></button>').join('')+'</div><button class="btn confirm" data-a="voteinline" '+(picked?.id===inv.id?'':'disabled')+'>' +choiceCta+'　›</button></section>':
  '<section class="xchoice"><small>'+I('zap',18)+'CHOICE</small><h2>'+e(answered?'Выбор сохранён':'Пусть друг выберет твой ход')+'</h2>'+(chosen?muted('Твой выбор — «'+chosen.title+'» · '+answered.minutes+' мин. Ход выполнит '+(answered.name||'друг')+'.'):'')+b(answered?'Посмотреть результат':'Предложить два дела',answered?'choice-open:'+answered.id:'choice-new','btn full')+'</section>';
  const score=duel&&duelScore(duel,true);
- return '<div class="exact"><div class="pulsetitle"><h1>pulse.</h1>'+RitmVisual.pulseTrace+'</div><p>Твой круг. Совместные цели. Реальный прогресс.</p><div class="friends">'+members.map(friend).join('')+panelButton(circle?.token?'share:'+circle.id:'create:circle','xfriend','<i>＋</i><b>Позвать</b>')+'</div>'+choiceBox+(score||b('Начать дуэль','setup:duel','btn full'))+
+ return '<div class="exact"><div class="pulsetitle"><h1>pulse.</h1>'+RitmVisual.pulseTrace+'</div><p>Твой круг. Совместные цели. Реальный прогресс.</p><div class="friends">'+members.map(friend).join('')+panelButton(circle?.token?'share:'+circle.id:'create:circle','xfriend','<i>＋</i><b>Позвать</b>')+'</div>' +((inv||answered)?choiceBox:'')+(score?'<h2 class="pulse-ongoing">Уже идёт</h2>'+score:'')+(!inv&&!answered&&!score?choiceBox:'')+
  '<div class="xpair modes">'+panelButton('setup:relay','',I('repeat-2',22)+'<span><b>Эстафета</b><label>Передай ход другу</label></span>')+panelButton('go:arena','',I('flag',22)+'<span><b>Челленджи</b><label>Общие цели</label></span>')+'</div><details><summary>Все события и приглашения</summary>'+pulseEvents()+'</details></div>';
 }
 
@@ -660,7 +678,7 @@ function foodOverview(day=S.day,diary=false){
  const bars=['Белки','Жиры','Углеводы'].map((name,i)=>{const n=Math.round(energy?t[i+1]*[4,9,4][i]*100/energy:0);return '<div><span>'+I(['dumbbell','droplet','leaf'][i],16)+' '+name+' <b>'+Math.round(t[i+1])+' г</b>　'+n+'%</span><i style="--w:'+n+'%;--c:'+['#d5fc53','#dcad80','#92adc9'][i]+'"></i></div>'}).join('');
  const days=weekly(day).days.map(day=>{const found=S.food_log.some(r=>r.day===day);return '<span><i class="'+(found?'lit':'')+'"></i>'+new Date(day+'T12:00:00').toLocaleDateString('ru',{weekday:'short'})+'</span>'}).join('');
  return '<div class="refplus">'+RitmMedia.hero('food-hero','<small>SMART FOOD</small><h1>Питание</h1><p>Твой рацион. Энергия. Восстановление.</p>','foodhero')+(diary?field('jr-date','День дневника',day,'date','max="'+S.day+'"'):'')+
- foodTabs('diary')+'<nav class="foodlinks" aria-label="Подбор рациона">'+[['Из продуктов дома','homefood'],['Для двоих',currentDinner()?'pair-meal:'+currentDinner().id:'food-section:recipes']].map(([t,a])=>b(t,a,'chip')).join('')+'</nav>'+
+ foodTabs('diary')+'<div class="food-entry"><span>Дневной итог <b>'+Math.round(t[0])+' ккал</b></span>'+b('Добавить еду','jr-meal:','btn','plus')+'</div><nav class="foodlinks" aria-label="Подбор рациона">'+[['Из продуктов дома','homefood'],['Для двоих',currentDinner()?'pair-meal:'+currentDinner().id:'food-section:recipes']].map(([t,a])=>b(t,a,'chip')).join('')+'</nav>'+
  panelButton(diary?'energy-settings':'go:journalFood','nutri','<span class="kcal" style="--energy:'+Math.min(100,goal?t[0]*100/goal:0)+'%"><strong>'+Math.round(t[0])+'</strong>'+ (goal?'из '+goal+' ккал':'ккал в дневнике')+'</span><span class="nutribars">'+bars+'</span>')+
  '<div class="week-history">'+panelButton('go:journalFood','foodweek','<span class="weekbars">'+days+'</span>')+panelButton('energy-settings','goal-tile',I('target',17)+'<small>Моя цель</small><b>'+(goal?num(goal):'Задать')+'</b>'+(goal?'<small>ккал</small>':''))+'</div>'+
  '<div class="twinhead"><h2>'+ (day===S.day?'Рацион сегодня':'Дневник за '+e(day))+'</h2><b>'+Math.round(t[0])+' ккал</b></div>'+
@@ -678,7 +696,7 @@ function foodOverview(day=S.day,diary=false){
  '</div>';
 }
 
-const screens={'session-history':()=>journals.session(detail),'training-settings':trainingSettings,'food-tools':foodTools,journalTrain:journals.train,journalFood:journals.food,journalStats:journals.stats,choice:()=>choice.detail(detail),'choice-compose':choice.composer,today:exactToday,food:foodOverview,pulse:exactPulse,arena,profile,intro,dna,'dna-map':dnaMap,action:actionScreen,setup,game,meal,train:trainingOverview,work:workout,experts,expert,store:()=>programs.list()+b('Все специалисты','go:experts','linebtn full','users'),plus:programs.plus,solo:()=>programs.detail(detail),product,recap};
+const screens={'session-history':()=>journals.session(detail),'training-settings':trainingSettings,'food-tools':foodTools,journalTrain:journals.train,journalFood:journals.food,journalStats:journals.stats,choice:()=>choice.detail(detail),'choice-compose':choice.composer,today:exactToday,food:foodOverview,pulse:exactPulse,arena,profile,intro,dna,'dna-map':dnaMap,action:actionScreen,setup,game,meal,train:trainingOverview,work:workout,experts,expert,store:programs.list,plus:programs.plus,solo:()=>programs.detail(detail),product,recap};
 const lifecycle=demo?createRitmLifecycle({read,save,route,draw,b,e,I,label,muted,head,num,price:Catalog.RESET.price,participantName:()=>S.profile.name||'Участник',hasSeat:seatActive,renewal:()=>S.demo_renewal}):null;
 if(lifecycle)Object.assign(screens,{'season-story':lifecycle.journey,'next-season':lifecycle.offer,'league-desk':lifecycle.desk,'league-review':()=>lifecycle.review(detail),'league-support':lifecycle.support});
 let lastPulseSource='',offerObserver;
@@ -765,7 +783,7 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
   document.querySelector('dialog[open]')?.close();draw();break;}
  case 'energy-settings':homeSheet('Моя дневная цель',field('energy-goal','Цель, ккал',read('energy-goal')||'','number','min="1"')+b('Сохранить','save-energy','btn full'));break;case 'save-energy':{const value=Number(document.getElementById('energy-goal')?.value);if(!Number.isInteger(value)||value<=0)throw Error('Введи положительное целое число.');save('energy-goal',value);draw();break;}case 'meal-edit':await journals.act('jr-edit',v);break;case 'food-section':if(view!=='food-tools'||detail!==v)route('food-tools',v);break;case 'rp-filter':themeFilter=v;draw();break;case 'train-place':trainingPlace=v;draw();break;
  case 'author-series':programs.filter('reset');programs.filter('format','Авторские программы');route('store');break;
- case 'catalog-quick':programs.filter('reset');if(v==='Бесплатные')programs.filter('price','Бесплатно');else if(v!=='Все')programs.filter('format',v);draw();break;
+ case 'catalog-quick':programs.filter('reset');if(v==='Бесплатные')programs.filter('price','Бесплатно');else if(v!=='Все')programs.filter('format',v);draw();document.querySelector('[data-a="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});break;
  case 'food-offers':programs.filter('reset');programs.filter('goal','Питание');route('store');break;
  case 'food-settings':homeSheet('Предпочтения питания',foodPreferences());break;
  case 'food-save':{
@@ -782,7 +800,7 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
  case 'pulse-reply':if(incoming())return handle('respond');homeSheet('Ответы друзей',muted('Когда кто-то из твоего круга поделится делом, здесь можно будет ответить своим.')+b('Пригласить друга в круг','homeinvite','linebtn full','users'));break;
  case 'memberreply':case 'respond':{const i=cmd==='memberreply'?RitmHome.people(S).find(p=>p.person===v&&p.source&&!p.answered):incoming();if(!i)throw Error('Открытых импульсов пока нет.');reply={source:i.source,game:i.game};activeGame='';privateAction=false;taskKind=(S.dna?.goal==='Питание в будни')?'food':'move';route('action');break;}
  case 'kind':if(taskKind!==v)pendingWorkout=null;taskKind=v;draw();break;case 'short':time=5;draw();notice('Выбрана короткая версия.');break;
- case 'complete':{const isAnswer=Boolean(reply);if(!S.profile.goal&&!S.games.length&&!programs.current()&&!personalOffer(S.booking?.sku)){route('name');notice('Сначала сохрани профиль или прими приглашение.');break;}
+ case 'complete':{const isAnswer=Boolean(reply);if(!S.profile.goal&&!S.games.length&&!programs.current()&&!orders().some(o=>personalOffer(o.sku))){route('name');notice('Сначала сохрани профиль или прими приглашение.');break;}
  if(taskKind==='food'&&!allows(recipe(recipeChoice)))throw Error('Выбери блюдо с подходящим составом.');
  const visibility=($('#visible')?.checked||reply)?'circle':'private';const out=await write('done',{kind:taskKind,minutes:time,task:taskKind==='food'?recipe(recipeChoice).name:taskKind,visibility,...(pendingWorkout?{training:pendingWorkout}:{}),variant:time<=5?'alternative':'original',...(reply||{}),...(activeGame?{game:activeGame}:{})});
  pendingWorkout=null;reply=null;activeGame='';privateAction=true;save('entered',true);route('today');if(isAnswer){document.querySelector('.home-pulse')?.classList.add('pulse-sent');heartbeat();}notice('Действие сохранено.');break;}
@@ -806,9 +824,9 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
  case 'weekcart':{let cart=read('cart')||{};for(const m of weekMenu())cart[m.id]=(cart[m.id]||0)+portions;save('cart',cart);route('food-tools','cart');break;}case 'cartclear':homeSheet('Очистить список покупок?',b('Очистить список','cart-empty','btn full')+b('Оставить продукты','sheetclose','textbtn full'));break;case 'cart-empty':save('cart',{});document.querySelector('#home-sheet')?.close();draw();break;
  case 'mealaction':reply=null;privateAction=true;recipeChoice=v;taskKind='food';activeGame='';route('action');break;
  case 'gear':save('equip',v);draw();break;case 'work':if(trainingKey!==v||(!activeSet&&timerBudget!==Math.min(time,work(v).mins))){stopTimer();left=Math.min(time,work(v).mins)*60;trainingKey=v;timerBudget=Math.min(time,work(v).mins);}route('work',v);break;
- case 'timer':if(activeSet)stopTimer();else{activeSet=true;const end=Date.now()+left*1000;activeClock=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#timer'))$('#timer').textContent=timeText();if(!left){stopTimer();if(view==='work')draw();notice('Отрезок завершён.');}},250);}draw();break;
+ case 'timer':save('work-intro-'+detail,true);if(activeSet)stopTimer();else{activeSet=true;const end=Date.now()+left*1000;activeClock=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));if($('#timer'))$('#timer').textContent=timeText();if(!left){stopTimer();if(view==='work')draw();notice('Отрезок завершён.');}},250);}draw();break;
  case 'timerreset':stopTimer();left=Math.min(time,work(detail).mins)*60;draw();break;case 'session-history':route('session-history',v);break;case 'tech':route('tech',v);break;
- case 'workdone':{sets=v==='walk'?1:Number($('#sets').value);reps=v==='walk'?1:Number($('#reps').value);if(!Number.isInteger(sets)||sets<1||sets>50||!Number.isInteger(reps)||reps<1||reps>300)throw Error('Проверь число подходов и повторений.');stopTimer();pendingWorkout={workout:v,sets,reps};reply=null;privateAction=true;taskKind=v==='walk'?'walk':'move';time=Math.min(time,work(v).mins);activeGame='';route('action');break;}
+ case 'workdone':{sets=v==='walk'?1:Number($('#sets').value);reps=v==='walk'?1:Number($('#reps').value);if(!Number.isInteger(sets)||sets<1||sets>50||!Number.isInteger(reps)||reps<1||reps>300)throw Error('Проверь число подходов и повторений.');save('work-intro-'+v,true);stopTimer();pendingWorkout={workout:v,sets,reps};reply=null;privateAction=true;taskKind=v==='walk'?'walk':'move';time=Math.min(time,work(v).mins);activeGame='';route('action');break;}
  case 'solo':if(Object.hasOwn(SoloPlans,v))route('solo',v);break;
  case 'solo-start':if(!Object.hasOwn(SoloPlans,v))break;
    await write('solo-select',{plan:v});save('entered',true);stack=[['today','']];return handle('solo-next:'+v);
@@ -818,8 +836,22 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
    break;
  case 'expert-recipes':route('food-tools','recipes');break;case 'expert':route('expert',v);break;case 'product':route('product',v);expose('offers');break;
  case 'book':if(!await expose('offers'))throw Error('Не удалось открыть предложение. Проверь связь и повтори.');await write('book',{sku:v});draw();notice(demo?'Демозаявка сохранена.':'Заявка сохранена.');break;
- case 'refund-review':if(demo&&S.booking?.sku===detail&&(detail==='RESET'||personalOffer(detail))&&S.booking.paid_kopeks>S.booking.refunded_kopeks)homeSheet('Вернуть оплату за сезон?',muted('Будет оформлен учебный возврат по этой заявке.')+b('Вернуть '+num((S.booking.paid_kopeks-S.booking.refunded_kopeks)/100)+' ₽ в демо','receipt:refund','btn full')+b('Оставить сезон','sheetclose','textbtn full'));break;
- case 'receipt':if(demo){S=await api('/demo/receipt',{kind:v});notice('');draw();document.querySelector('.order-state')?.focus({preventScroll:true});}break;
+ case 'refund-review':{
+   const order=orderFor(detail);
+   if(demo&&paidOrder(order)&&(detail==='RESET'||personalOffer(detail))){
+     homeSheet('Вернуть оплату?',muted((Catalog[detail].featured||Catalog[detail].title)+' · заявка '+order.ref)+b('Вернуть '+num((order.paid_kopeks-order.refunded_kopeks)/100)+' ₽ в демо','receipt:refund','btn full')+b('Оставить покупку','sheetclose','textbtn full'));
+   }
+   break;
+ }
+ case 'receipt':if(demo&&view==='product'){
+   const order=orderFor(detail);
+   if(!order)throw Error('Открой заявку на выбранный продукт.');
+   S=await api('/demo/receipt',{kind:v,ref:order.ref});notice('');draw();
+   const focusReceipt=()=>document.querySelector('.order-state')?.focus({preventScroll:true});
+   const sheet=document.querySelector('#home-sheet[open]');
+   if(sheet)sheet.addEventListener('close',focusReceipt,{once:true});
+   else focusReceipt();
+ }break;
  case 'renewal-review':if(demo&&S.demo_renewal&&!S.demo_renewal.refunded_at)homeSheet('Вернуть оплату второго сезона?',muted('Заказ первого сезона сохранится.')+b('Подтвердить учебный возврат','renewal:refund','btn full')+b('Оставить сезон','sheetclose','textbtn full'));break;
  case 'renewal':if(demo){S=await api('/demo/renewal',{kind:v});draw();notice(v==='paid'?'Учебная покупка второго сезона подтверждена.':'Учебный возврат второго сезона подтверждён.');}break;
  case 'interest':await write('interest',{role:args[0],kind:args[1]});draw();notice('Интерес к предложению сохранён.');break;
@@ -883,7 +915,7 @@ async function init(){
  else if(readQuestionnaire()&&!readQuestionnaire().paused){
    const saved=readQuestionnaire();formMode=saved.mode||'full';step=saved.step;draft=saved.draft;view='dna';
  }
- else if(read('entered')||S.profile.goal||programs.current()||personalOffer(S.booking?.sku)){view='today';}
+ else if(read('entered')||S.profile.goal||programs.current()||orders().some(o=>personalOffer(o.sku))){view='today';}
  const r=history.state;if(r?.ritm){view=r.view;detail=r.detail;if(view==='food-tools'&&detail)foodView=detail;stack=r.stack||[];}else history.replaceState({ritm:true,view,detail,stack:[...stack],depth:0,y:0},'');
  ready=true;draw();performance.mark('ritm-interactive');if(r?.panel)restorePanel(r);if(r?.y)requestAnimationFrame(()=>scrollTo(0,r.y));if(view==='intro')expose('intro');
  setInterval(async()=>{if(busy||document.hidden||!['today','pulse','arena','game','notifications','choice'].includes(view)||document.activeElement?.matches('input,select,textarea'))return;try{const before=S,next=await api('/api/me');if(busy||S!==before)return;const sig=s=>JSON.stringify([s.day,s.feed,s.actions,s.games,s.pulse,s.choices,s.solo]);if(sig(S)!==sig(next)||(view==='today'&&Math.floor(S.server_time/60)!==Math.floor(next.server_time/60)&&!document.querySelector('dialog[open]'))){const previousSource=incoming()?.source;
