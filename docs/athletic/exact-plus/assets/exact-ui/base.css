@@ -1,4 +1,7 @@
-@font-face{font-family:Golos;src:url(../day/fonts/golos-variable.woff2) format('woff2');font-weight:400 900;font-style:normal;font-display:swap}
+@font-face{font-family:Golos;src:url(../day/fonts/golos-static-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Golos;src:url(../day/fonts/golos-static-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:Golos;src:url(../day/fonts/golos-static-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:Golos;src:url(../day/fonts/golos-static-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
 
 .ra {--bg:#101113;--surface:#1b1d20;--raised:#292c31;--subtle:#24272b;--lime:#d5fc53;--ink:#f5f6f2;--muted:#a4a7ad;--line:#35383d;--pad:20px;--radius:16px;--exact-card:#202226;--exact-line:var(--line);--exact-lime:var(--lime);--exact-radius:var(--radius);--exact-gap:10px;color-scheme:dark;background:var(--bg);color:var(--ink);margin:0;font:400 1rem/1.45 Golos,system-ui,sans-serif}
 .ra *, .ra *::after,.ra *::before{box-sizing:border-box}

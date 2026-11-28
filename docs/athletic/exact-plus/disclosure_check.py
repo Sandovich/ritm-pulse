@@ -46,7 +46,7 @@ def audit(page, axe):
 def training_text(page):
     """Check actual glyph lines and boundaries rather than the button's width alone."""
     labels = page.locator('.themes button b')
-    card = page.locator('.media-grid [data-a="product:RESET"] .media-copy')
+    card = page.locator('.compare-list [data-a="product:RESET"]')
     for width in (320, 375, 390, 430):
         page.set_viewport_size({'width': width, 'height': 844})
         for scale in (1, 2):
@@ -64,16 +64,13 @@ def training_text(page):
             assert all(n == 1 and inside and offset <= 1 for _, n, inside, offset in bounds), (width, scale, bounds)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width, scale)
         labels.evaluate_all("els=>els.forEach(el=>el.style.removeProperty('font-size'))")
-        metrics = card.evaluate("""el=>{
-          const text=el.querySelector('strong + span'), link=el.querySelector('.media-link');
-          const title=el.querySelector('strong').getBoundingClientRect(), price=el.querySelector('b').getBoundingClientRect();
-          const range=document.createRange(); range.selectNodeContents(text);
-          return [text.clientWidth,link.clientWidth,price.left-title.right,
-            Math.abs(title.top-price.top),range.getClientRects().length];
+        geometry = card.evaluate("""el=>{
+          const box=sel=>el.querySelector(sel).getBoundingClientRect();
+          const pic=box('img'), copy=box('.compare-copy'), price=box('.compare-price');
+          return [copy.left-pic.right,price.top-Math.max(pic.bottom,copy.bottom),
+            price.width, el.scrollWidth-el.clientWidth];
         }""")
-        assert abs(metrics[0]-metrics[1])<=1 and metrics[2]>=11 and metrics[3]<=1, (width, metrics)
-        if width >= 390:
-            assert metrics[4] == 1, (width, metrics)
+        assert geometry[0]>=12 and geometry[1]>=8 and geometry[2]>200 and geometry[3]<=1, (width,geometry)
     page.set_viewport_size({'width': 390, 'height': 844})
 
 
@@ -131,14 +128,14 @@ def exercise(browser, stage, capture, axe):
         pulse_gaps = [measure_gap(event, invite), measure_gap(invite, moves)]
     else:
         create = page.locator('.pulse-create')
-        pulse_gaps = [measure_gap(event, moves), measure_gap(moves, create)]
+        pulse_gaps = [measure_gap(event, invite), measure_gap(invite, moves), measure_gap(moves, create)]
     row_gaps = []
     if stage == 'after':
         expect(nav(page, 'pulse')).to_have_attribute('aria-current', 'page')
         expect(page.locator('#nav [aria-current]')).to_have_count(1)
         audit(page, axe)
-        assert 20 <= pulse_gaps[0] <= 24 and pulse_gaps[1] >= 12, pulse_gaps
-        expect(invite).to_be_hidden()
+        assert 12 <= pulse_gaps[0] <= 16 and 20 <= pulse_gaps[1] <= 24 and pulse_gaps[2] >= 12, pulse_gaps
+        expect(invite).to_be_visible()
         create.locator('summary').tap()
         expect(invite).to_be_visible()
         # Measure with long Russian copy, including a single unbroken word.

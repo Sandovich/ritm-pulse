@@ -70,31 +70,36 @@ function createProgramViews({orders,paidOrder,programCard,expertCard,featuredPro
   function resetCover(){
     return featuredProgram();
   }
+  function panel(x){
+    return '<button type="button" class="compare-offer" data-a="'+e(x.action)+'">'+photo(x.img,'','compare-photo')+
+      '<span class="compare-copy"><strong>'+e(x.title)+'</strong><span>'+e(x.note)+'</span></span>'+
+      '<span class="compare-price"><span><strong>'+(x.price?num(x.price)+' ₽':'Бесплатно')+'</strong><small>'+e(x.term)+'</small></span>'+I('arrow-right',20)+'</span></button>';
+  }
   function list(){
     const offers=[['RESET','RESET LEAGUE','В группе',['Движение','Питание']],['FOOD','FOOD 28','В группе',['Питание']],['TRAIN','Личный тренер','С экспертом',['Движение']],['NUTRI','Личный нутрициолог','С экспертом',['Питание']],['DUO','DUO 28','Для двоих',['Движение','Питание']]];
     const entries=offers.map(([id,title,format,goals])=>{
       const x=Catalog[id];
       const benefit={TRAIN:'Личный план и четыре разбора',NUTRI:'Дневник питания и четыре разбора',RESET:'Тренировки и питание в лиге до 10 человек',FOOD:'Меню и разбор питания в группе',DUO:'Два личных плана и общие задания'}[id];
-      return {title,format,goals,price:x.price,who:x.who,level:'По согласованию',term:'28 дней',note:benefit,img:x.pic,action:'product:'+id};
+      return {title,format,goals,price:x.price,who:x.who,level:'По согласованию',term:'28 дней · '+(id==='DUO'?'за двоих':'за человека'),note:benefit,img:x.pic,action:'product:'+id};
     });
     entries.splice(1,0,...Object.entries(SoloPlans).map(([id,x])=>({title:x.title,format:'Самостоятельно',goals:[id==='kitchen'?'Питание':'Движение'],price:0,who:'Каталог RITM',level:id==='strength'?'С опытом':'Для старта',term:'3 дня с отметкой',note:x.note,img:x.photo,action:'solo:'+id})));
     entries.push({title:'RITM PLUS',format:'Самостоятельно',goals:['Движение','Питание'],price:plusMonthlyRubles,who:'RITM',level:'Для старта',term:'в месяц · сбор интереса',note:'Самостоятельные программы, рецепты и дневник',img:'edition/mobility',action:'go:plus'});
-    const matches=entries.filter(x=>(filters.format==='Все'||filters.format===x.format||(filters.format==='Авторские программы'&&['product:RESET','product:FOOD','product:DUO'].includes(x.action)))&&(filters.goal==='Все'||x.goals.includes(filters.goal))&&(filters.level==='Все'||x.level===filters.level)&&(filters.price==='Все'||(filters.price==='Бесплатно'?x.price===0:filters.price==='До 3 500 ₽'?x.price>0&&x.price<=3500:x.price>3500)));
+    const ownedActions=new Set(orders().filter(paidOrder).map(order=>'product:'+order.sku));
+    const matches=entries.filter(x=>!ownedActions.has(x.action)&&(filters.format==='Все'||filters.format===x.format||(filters.format==='Авторские программы'&&['product:RESET','product:FOOD','product:DUO'].includes(x.action)))&&(filters.goal==='Все'||x.goals.includes(filters.goal))&&(filters.level==='Все'||x.level===filters.level)&&(filters.price==='Все'||(filters.price==='Бесплатно'?x.price===0:filters.price==='До 3 500 ₽'?x.price>0&&x.price<=3500:x.price>3500)));
     const selector=(k,t)=>'<label>'+t+'<select data-catalog="'+k+'">'+facets[k].map(v=>'<option'+(filters[k]===v?' selected':'')+'>'+e(v)+'</option>').join('')+'</select></label>';
-    const quick=[['Все','Все'],['Самостоятельно','Самостоятельно'],['В группе','В группе'],['С экспертом','Лично со специалистом'],['Для двоих','Для двоих']];
+    const quick=[['Все','Все'],['Самостоятельно','Самостоятельно'],['В группе','В группе'],['С экспертом','Лично']];
     const formats='<div class="format-switch" role="group" aria-label="Формат программы">'+quick.map(([value,text])=>
       '<button data-a="catalog-quick:'+value+'" aria-pressed="'+(filters.format===value)+'">'+text+'</button>').join('')+'</div>';
-    const card=x=>'<button class="compare-offer" data-a="'+e(x.action)+'"><span class="compare-copy"><small>'+e(x.format)+'</small><strong>'+e(x.title)+'</strong><span>'+e(x.note)+'</span><small>'+e(x.term)+'</small></span><span class="compare-price">'+(x.price?num(x.price)+' ₽':'Бесплатно')+I('chevron-right',16)+'</span></button>';
-    const group=(title,items)=>items.length?'<section class="catalog-section"><h2>'+title+'</h2><div class="compare-list">'+items.map(card).join('')+'</div></section>':'';
-    const flagship=matches.find(x=>x.action==='product:RESET');
-    const season=flagship?(paidOrder(orders().find(o=>o.sku==='RESET'))?card({...flagship,note:'Условия твоего сезона'}):resetCover()):'';
-    return head('Программы','RITM CLUB')+formats+active()+'<details class="catalog-filters"><summary>Подобрать по фильтрам</summary><div>'+selector('goal','Цель')+selector('format','Формат')+selector('level','Подготовка')+selector('price','Цена')+'</div></details>'+
-    season+group('Авторские программы',matches.filter(x=>x.action==='product:FOOD'),'ath-food')+
-    group('Самостоятельно',matches.filter(x=>x.action==='solo:studio'||x.action==='go:plus'),'ath-options')+
-    group('Личное сопровождение',matches.filter(x=>x.format==='С экспертом'),'ath-experts')+
-    group('Для двоих',matches.filter(x=>x.action==='product:DUO'),'ath-food')+
-    group('Ещё бесплатно',matches.filter(x=>x.price===0&&x.action!=='solo:studio'))+
-    (!matches.length?mutedEmpty():'')+b('Консультации специалистов','go:experts','textbtn full');
+    const group=(title,items)=>items.length?'<section class="catalog-section"><h2>'+title+'</h2><div class="compare-list">'+items.map(panel).join('')+'</div></section>':'';
+    const owner=active();
+    const seasonTerms=ownedActions.has('product:RESET')&&window.ritmDemo?b('Условия и возврат RESET LEAGUE','product:RESET','textbtn full'):'';
+    const main=matches.filter(x=>['product:RESET','product:FOOD','product:DUO'].includes(x.action));
+    return head('Программы')+'<p class="catalog-intro">Выбери подходящий формат</p>'+(owner?'<h2>Твои программы</h2>'+owner+seasonTerms:'')+formats+
+    (main.length?'<div class="compare-list">'+main.map(panel).join('')+'</div>':'')+
+    group('Самостоятельно',matches.filter(x=>x.format==='Самостоятельно'))+
+    group('Личное сопровождение',matches.filter(x=>x.format==='С экспертом'))+
+    '<details class="catalog-filters"><summary>Все фильтры</summary><div>'+selector('goal','Цель')+selector('format','Формат')+selector('level','Подготовка')+selector('price','Цена')+'</div></details>'+
+    (!matches.length&&(!owner||Object.values(filters).some(value=>value!=='Все'))?mutedEmpty():'')+b('Консультации специалистов','go:experts','textbtn full');
   }
   function mutedEmpty(){return '<p>По этим условиям программ пока нет.</p>'+b('Сбросить фильтры','catalog-quick:Все','linebtn');}
 
@@ -114,5 +119,5 @@ function createProgramViews({orders,paidOrder,programCard,expertCard,featuredPro
     if(id){const progress=state().solo[id];return row('solo:'+id,SoloPlans[id].title,'Моя программа · '+progress.days+' из 3 дней',SoloPlans[id].photo);}
     return '';
   }
-  return {resetCover,list,detail,plus,home,current,recommended,active,filter};
+  return {panel,resetCover,list,detail,plus,home,current,recommended,active,filter};
 }

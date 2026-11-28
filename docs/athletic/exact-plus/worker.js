@@ -1,6 +1,9 @@
 'use strict';
 const runtimeBase = new URL('../meeting/runtime/', self.location.href).href;
+const stages={};
+const markStage=name=>{stages[name]=Math.round(performance.now());};
 importScripts(runtimeBase + 'pyodide.js');
+markStage('loader');
 async function init(){
   const modules=['diary.py','core.py','choices.py','season.py','notifications.py','journey.py','fixture.py','demo_ledger.py','bridge.py'];
   const sources=Promise.all(modules.map(async name=>{
@@ -11,10 +14,9 @@ async function init(){
     if(!response.ok)throw Error('Не удалось загрузить '+name);
     return [name,await response.text()];
   }));
-  const interpreter=loadPyodide({indexURL:runtimeBase}).then(async runtime=>{
-    await runtime.loadPackage('sqlite3');return runtime;
-  });
+  const interpreter=loadPyodide({indexURL:runtimeBase,packages:['sqlite3']});
   const [runtime,files]=await Promise.all([interpreter,sources]);
+  markStage('runtimeAndSources');
   for(const [name,source] of files)runtime.FS.writeFile('/home/pyodide/'+name,source);
   runtime.runPython('from bridge import answer');
   const db=await new Promise((resolve,reject)=>{
@@ -23,10 +25,12 @@ async function init(){
     open.onupgradeneeded=()=>open.result.createObjectStore('state');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });
+  markStage('databaseOpen');
+  stages.resources=performance.getEntriesByType('resource').filter(r=>r.name.startsWith(runtimeBase)).map(r=>({file:new URL(r.name).pathname.split('/').pop(),start:Math.round(r.startTime),end:Math.round(r.responseEnd),bytes:r.transferSize}));
   return {runtime,db};
 }
 const ready=init().then(value=>({value}),error=>({error}));
-ready.then(result=>self.postMessage(result.error?{startupError:true}:{engineReady:true}));
+ready.then(result=>self.postMessage(result.error?{startupError:true}:{engineReady:true,stages}));
 async function handle(message){
   const start=await ready;if(start.error)return {startupError:true};
   const {runtime,db}=start.value;

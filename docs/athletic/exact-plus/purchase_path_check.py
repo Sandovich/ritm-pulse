@@ -47,18 +47,20 @@ def run(browser, capture, video_dir=None):
     for minutes in (5,20,30):
         act('time:'+str(minutes),sheet)
         expect(sheet.locator('.planline').first).to_be_visible()
-        assert sheet.locator('button').count()==7+sheet.locator('.planline').count()
+        expect(sheet.locator('.sheet-body > .btn')).to_have_count(1)
+        expect(sheet.locator('.sheet-body > .textbtn')).to_have_count(1)
         assert len(sheet.locator('.planline').all_text_contents()) in (1,2)
-    expect(sheet.locator('.plan-summary')).to_have_text('2 дела · 20 мин')
+    expect(sheet.locator('.plan-summary')).to_have_text('2 дела · 20 мин · доступно 30 мин')
     shot('plan')
-    step=sheet.locator('.planline').first
+    step=sheet.locator('.sheet-body > .btn')
     step.tap()
     expect(page.locator('dialog[open]')).to_have_count(0)
     expect(page.locator('body')).to_have_attribute('data-screen','work')
     instructions=page.locator('details').filter(has_text='Подготовка к занятию')
     expect(instructions).to_have_attribute('open','')
     nav('today')
-    page.locator('.planline').first.tap()
+    act('homeplan')
+    sheet.locator('.sheet-body > .btn').tap()
     expect(instructions).not_to_have_attribute('open','')
     expect(page.locator('[data-a="timer"]')).to_be_in_viewport()
     act('timer')
@@ -79,7 +81,7 @@ def run(browser, capture, video_dir=None):
 
     nav('store')
     expect(page.locator('.format-switch')).to_be_in_viewport()
-    for format_name in ('Самостоятельно','В группе','Для двоих','С экспертом'):
+    for format_name in ('Самостоятельно','В группе','С экспертом'):
         act('catalog-quick:'+format_name)
         expect(page.locator('.format-switch [aria-pressed=true]')).to_have_count(1)
         assert page.locator('.compare-list button,.featured-cover').count()>0

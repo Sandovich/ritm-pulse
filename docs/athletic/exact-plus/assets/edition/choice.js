@@ -54,8 +54,8 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
   }
   function historyRows(){
     return (items().length?'<section class="choice-history"><h2>Ваши ходы</h2>'+items().map(item=>
-        '<button type="button" class="choice-history__row" data-a="choice-open:'+e(item.id)+'">'+I(item.completed?'check-check':'circle-dot',18)+'<span class="choice-history__copy"><b>'+e(status(item))+'</b><small>'+
-        e(selected(item)?.title || item.options.map(x=>x.title).join(' / '))+'</small></span>'+I('chevron-right',17)+'</button>').join('')+'</section>':'');
+        '<button type="button" class="choice-history__row" data-a="choice-open:'+e(item.id)+'">'+I(item.completed?'check-check':'circle-dot',24)+'<span class="choice-history__copy"><b>'+e(status(item))+'</b><small>'+
+        e(selected(item)?.title || item.options.map(x=>x.title).join(' / '))+'</small></span>'+I('chevron-right',20)+'</button>').join('')+'</section>':'');
   }
   function participantAddress(id) {
     const url=new URL(location.href);

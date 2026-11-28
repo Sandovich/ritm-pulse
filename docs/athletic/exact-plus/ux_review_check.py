@@ -49,9 +49,13 @@ def run(browser):
         assert page.evaluate('history.length')==initial+1
         for rect in sheet.locator('.planline').evaluate_all("els=>els.map(el=>el.getBoundingClientRect().height)"):
             assert 44 <= rect <= 100, rect
-        plan=page.locator('#content .planline').all_text_contents()
+        plan=sheet.locator('.planline').all_text_contents()
+        visible_plan=page.locator('#content .planline').all_text_contents()
         assert sheet.locator(':focus').get_attribute('data-a')=='time:'+str(minutes)
-        assert plan==sheet.locator('.planline').all_text_contents(),(minutes,plan,sheet.locator('.planline').all_text_contents())
+        if visible_plan:
+            assert visible_plan==plan[-len(visible_plan):]
+        else:
+            assert len(plan)==1
         if minutes==5:
             assert len(plan)==1 and 'прогулка' in plan[0].lower()
             first=plan
@@ -69,7 +73,10 @@ def run(browser):
     expect(page.locator('body')).to_have_attribute('data-screen','today')
     expect(page.locator('dialog[open]')).to_have_count(0)
     reload()
-    assert plan==page.locator('#content .planline').all_text_contents()
+    act('homeplan')
+    assert plan==sheet.locator('.planline').all_text_contents()
+    act('sheetclose')
+    page.wait_for_function('!history.state.panel')
 
     nav('pulse')
     act('pickinline:walk')
@@ -94,7 +101,7 @@ def run(browser):
     me=next(p for p in game['participants'] if p['id']==state()['profile']['id'])
     if state()['day'] not in me['days']:
         act('play:'+game['id']); act('complete')
-        nav('pulse');act('game:'+game['id'])
+        expect(page.locator('body')).to_have_attribute('data-screen','game')
     expect(page.get_by_text('Сегодня засчитано',exact=False)).to_be_visible()
 
     nav('food')
