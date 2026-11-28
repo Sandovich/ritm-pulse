@@ -1,6 +1,6 @@
 function createJournal({state,write,route,draw,e,b,field,head,muted,read,save,nonce,notice}) {
   let metric='sets',exercise='',period=7, selected='', edit='', intakeDay='', ending=false;
-  let trainingTab='sets';
+  let trainingTab='sets', phase=-1, mealType='';
   const number=n=>Number(n.toFixed(1)).toLocaleString('ru-RU');
   const labels={grams:'Порция, г',kcal:'ккал',protein:'Белки, г',fat:'Жиры, г',carbs:'Углеводы, г'};
   const macros=['kcal','protein','fat','carbs'];
@@ -35,23 +35,24 @@ function createJournal({state,write,route,draw,e,b,field,head,muted,read,save,no
     const previous=state().workouts.filter(item=>item.id!==w.id).flatMap(item=>item.sets.slice().reverse()).find(s=>s.exercise===(step?.title||draft.title||last?.exercise));
     const name=step?.title||draft.title||last?.exercise||w.title;
     const press=/жим гантелей л[её]жа/i.test(name);
-    const heading='<section class="smarthead">'+'<small>SMART TRAIN</small>'+'<h1>'+e(name)+'</h1>'+(press?'<img src="assets/press.webp" alt="Иллюстрация упражнения из макета RITM">':'')+'<p>'+e(step?'Упражнение '+step.idx+' из '+w.steps.length:w.title)+'</p></section>';
-    const tabs='<div class="segmented" aria-label="Раздел упражнения">'+[['sets','Подходы'],['history','История'],['tech','Техника']].map(([key,name])=>'<button data-a="jr-tab:'+key+'" aria-pressed="'+(key===trainingTab)+'">'+name+'</button>').join('')+'</div>';
-    if(trainingTab==='tech')return heading+tabs+panel('<h2>Техника упражнения</h2>'+muted('Для этого упражнения пока нет проверенного видео или анатомической схемы.'));
-    if(trainingTab==='history'){
-      const name=step?.title||draft.title||last?.exercise;
-      const matches=state().workouts.filter(item=>item.id!==w.id).flatMap(item=>item.sets.filter(set=>set.exercise===name).map(set=>({day:item.day,set})));
-      return heading+tabs+panel('<h2>Предыдущие подходы</h2>'+(matches.length?matches.map(({day,set})=>'<p>'+e(day)+' · '+number(set.kg)+' кг × '+set.reps+'</p>').join(''):muted('История появится после занятия с этим упражнением.')));
-    }
-    return heading+tabs+
-      '<div class="journal-count"><strong>'+w.sets.length+'</strong><span>подходов записано</span></div>'+
-      (queue().length?b('Ожидают отправки: '+queue().length+' · Повторить','jr-sync','linebtn full'):'')+
+    const rows=w.sets.filter(r=>r.exercise===name);
+    const points=state().workouts.slice().reverse().flatMap(item=>item.sets.filter(r=>r.exercise===name).map(r=>({...r,day:item.day}))).slice(-12);
+    const max=Math.max(1,...points.map(r=>r.kg));
+    const coords=points.map((r,i)=>[8+i*204/Math.max(1,points.length-1),48-r.kg*40/max]);
+    const chart=points.length?'<svg viewBox="0 0 220 55" role="img" aria-label="Рабочий вес, последние подходы"><polyline fill="none" stroke="#d5fc53" stroke-width="2" points="'+coords.map(p=>p.join(',')).join(' ')+'"/>'+coords.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#d5fc53"/>').join('')+'</svg><small>'+e(points[0].day)+' — '+e(points.at(-1).day)+' · '+number(points.at(-1).kg)+' кг</small>':muted('Запиши первый подход для графика.');
+    const picture=press?'<img class="atlas" src="assets/'+(phase<0?'press':'press-'+phase)+'.webp" alt="Учебная иллюстрация жима">':'';
+    const heading='<section class="smarthead"><small>SMART TRAIN</small><h1>'+e(name)+'</h1>'+picture+'</section>';
+    const gallery='<div class="atlasnav">'+(press?[0,1,2].map(i=>'<button aria-label="Фаза '+(i+1)+'" aria-pressed="'+(phase===i)+'" data-a="jr-phase:'+i+'"><img src="assets/press-'+i+'.webp" alt=""></button>').join(''):'')+b('Анатомия','jr-tab:tech','linebtn')+'</div>';
+    if(trainingTab==='tech')return heading+gallery+panel('<h2>Анатомия и техника</h2>'+muted('Учебный визуал. Для практического использования требуется проверка специалистом.')+b('К подходам','jr-tab:sets','btn'));
+    const input=(id,text,value)=>'<label>'+text+'<input aria-label="'+text+'" id="jr-'+id+'" type="number" min="0" step="'+(id==='kg'?'0.5':'1')+'" inputmode="decimal" value="'+e(String(value))+'"></label>';
+    return heading+gallery+'<div class="setstatus">Подход '+(rows.length+1)+'<span>'+rows.slice(-8).map(()=>'<i>✓</i>').join('')+'</span></div>'+
+      (queue().length?b('Синхронизировать · '+queue().length,'jr-sync','linebtn full'):'')+
+      (step?'<input type="hidden" id="jr-name" value="'+e(step.title)+'">':field('jr-name','Упражнение',draft.title??last?.exercise??''))+
+      '<div class="setmetrics">'+input('kg','Вес, кг',draft.kg??last?.kg??0)+input('reps','Повторы',draft.reps??last?.reps??'')+'<span>Всего повторов<b>'+rows.reduce((n,r)=>n+r.reps,0)+'</b></span></div>'+
+      '<div class="restdeck"><i id="rest-ring"></i><div><small>Отдых</small><output id="jr-clock">00:00</output></div>'+b('Записать подход','jr-set','btn')+'</div><div id="jr-rest-actions" class="row" '+(remaining(restClock(w))?'':'hidden')+'>'+b(restClock(w).paused!=null?'Продолжить':'Пауза','jr-rest-toggle','textbtn')+b('Завершить отдых','jr-rest-end','textbtn')+'</div>'+
+      '<section class="setplot"><b>Прогресс упражнения</b>'+chart+(previous?muted('Ранее · '+number(previous.kg)+' кг × '+previous.reps):'')+'</section>'+
+      '<details><summary>Время отдыха</summary>'+numField('jr-rest','Секунды',draft.rest??90)+'</details>'+
 
-      (previous?muted('Предыдущее занятие · '+number(previous.kg)+' кг × '+previous.reps):'')+
-      panel((step?'<input type="hidden" id="jr-name" value="'+e(step.title)+'">':field('jr-name','Упражнение',draft.title??last?.exercise??''))+
-      '<div class="grid">'+counter('jr-kg','Вес, кг',draft.kg??last?.kg??0,0.5)+counter('jr-reps','Повторения',draft.reps??last?.reps??'',1)+'</div>'+
-      '<details class="jr-rest"><summary>Отдых · '+e(draft.rest??90)+' с</summary>'+numField('jr-rest','Длительность, с',draft.rest??90)+'</details>'+
-      b('Записать подход','jr-set','btn full','check')+'<output id="jr-clock" aria-label="Отдых"></output><div class="row" id="jr-rest-actions"'+(remaining(restClock(w))?'':' hidden')+'>'+b(restClock(w).paused!=null?'Продолжить':'Пауза','jr-rest-toggle','linebtn')+b('Завершить отдых','jr-rest-end','textbtn')+'</div>')+
       (step?b('Следующее упражнение','jr-next:done','linebtn')+b('Пропустить','jr-next:skipped','textbtn'):'')+
       (ending?panel('<h2>Завершить занятие?</h2>'+[['complete','Выполнено полностью'],['partial','Завершить частично'],['discard','Удалить это занятие'],['cancel','Продолжить']].map(([id,n])=>b(n,'jr-end:'+id,'linebtn full')).join('')):b('Завершить занятие','jr-finish','linebtn full'))+setTable(w.sets)+(document.body.dataset.screen==='journalTrain'&&!document.getElementById('head')?.textContent.includes('без сети')?b('Личный тренер · условия сопровождения','product:TRAIN','textbtn full'):'');
   }
@@ -65,7 +66,7 @@ function createJournal({state,write,route,draw,e,b,field,head,muted,read,save,no
     const fatEnd=macroEnergy?proteinEnd+totals[2]*900/macroEnergy:0;
     const ring=macroEnergy?'<span class="journal-ring" aria-hidden="true" style="background:conic-gradient(#d5fc53 0 '+proteinEnd+'%, #dcad80 '+proteinEnd+'% '+fatEnd+'%, #92adc9 '+fatEnd+'% 100%)"></span>':'';
     const row=state().food_log.find(r=>r.id===edit)||{};
-    const form=edit?panel('<h2>'+ (row.id?'Изменить запись':'Записать еду')+'</h2>'+field('jr-name','Блюдо или продукт',row.title||'')+numField('jr-grams',labels.grams,row.grams??'')+'<p>По этикетке на 100 г</p><div class="grid">'+macros.map(k=>numField('jr-'+k,labels[k],row[k]??'')).join('')+'</div>'+b('Сохранить','jr-food-save','btn full')+b('Отмена','jr-edit:','linebtn full')):'';
+    const form=edit?panel('<h2>'+ (row.id?'Изменить запись':'Записать еду')+'</h2>'+'<label>Приём пищи<select id="jr-category">'+['','Завтрак','Обед','Перекус','Ужин'].map(k=>'<option value="'+k+'" '+(k===(row.category??mealType)?'selected':'')+'>'+(k||'Без категории')+'</option>').join('')+'</select></label>'+field('jr-name','Блюдо или продукт',row.title||'')+numField('jr-grams',labels.grams,row.grams??'')+'<p>По этикетке на 100 г</p><div class="grid">'+macros.map(k=>numField('jr-'+k,labels[k],row[k]??'')).join('')+'</div>'+b('Сохранить','jr-food-save','btn full')+b('Отмена','jr-edit:','linebtn full')):'';
     return cover('food','Дневник питания','SMART FOOD')+field('jr-date','День дневника',intakeDay,'date','max="'+state().day+'"')+
       '<div class="journal-count"><strong>'+number(totals[0])+'</strong><span>ккал записано</span>'+ring+'</div>'+
       '<div class="journal-macros">'+macros.slice(1).map((k,i)=>'<div>'+labels[k].split(',')[0]+'<b>'+number(totals[i+1])+' г</b></div>').join('')+'</div>'+
@@ -143,7 +144,7 @@ function createJournal({state,write,route,draw,e,b,field,head,muted,read,save,no
       save('rest-clock-'+w.id,{stamp:w.rest_until,...next});
     }
     if(cmd==='jr-tab')trainingTab=v;
-    if(cmd==='jr-start')trainingTab='sets';
+    if(cmd==='jr-phase')phase=Number(v);if(cmd==='jr-start'){trainingTab='sets';phase=-1;}
     if(cmd==='jr-repeat'){
       const prior=active().sets.find(s=>s.position===Number(v));
       if(!prior)return;
@@ -182,10 +183,10 @@ function createJournal({state,write,route,draw,e,b,field,head,muted,read,save,no
       }
       ending=false;
     }
-    if(cmd==='jr-edit')edit=v;
+    if(cmd==='jr-meal'){mealType=v;intakeDay=state().day;route('journalFood');cmd='jr-edit';v='new';}if(cmd==='jr-edit')edit=v;
     if(cmd==='jr-remove'&&window.confirm('Удалить эту запись питания?'))await write('journal_delete',{id:v});
     if(cmd==='jr-food-save'){
-      const data={title:val('name'),day:intakeDay};
+      const data={title:val('name'),category:val('category'),day:intakeDay};
       for(const k of ['grams',...macros]){
         if(val(k)==='')throw Error('Заполни массу и показатели с этикетки.');
         data[k]=Number(val(k));
@@ -204,7 +205,7 @@ function createJournal({state,write,route,draw,e,b,field,head,muted,read,save,no
   }
   document.addEventListener('input',ev=>{if(document.body.dataset.screen==='journalTrain'&&active()&&ev.target.id.startsWith('jr-'))save('set-'+active().id,draft());});
   document.addEventListener('change',ev=>{if(ev.target.id==='jr-exercise'){exercise=ev.target.value;draw();}if(ev.target.id==='jr-date'&&ev.target.value){intakeDay=ev.target.value;edit='';draw();}if(ev.target.id==='jr-stats-date'&&ev.target.value){selected=ev.target.value;draw();}});
-  setInterval(()=>{const el=document.getElementById('jr-clock');if(el){const left=remaining(restClock(active()));const actions=document.getElementById('jr-rest-actions');if(actions)actions.hidden=!left;el.textContent=left?'Отдых · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Можно записать следующий подход';}},300);
+  setInterval(()=>{const el=document.getElementById('jr-clock');if(el){const left=remaining(restClock(active()));const actions=document.getElementById('jr-rest-actions');if(actions)actions.hidden=!left;el.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');document.getElementById('rest-ring')?.style.setProperty('--rest',Math.min(100,left*100/Math.max(1,Number(val('rest'))||90))+'%');}},300);
   window.addEventListener('online',async()=>{if(state()?.profile&&queue().length){await flush();if(document.body.dataset.screen==='journalTrain')draw();}});
   return {train,food,stats,act,sync:flush};
 }

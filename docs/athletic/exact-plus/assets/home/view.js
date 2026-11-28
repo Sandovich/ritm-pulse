@@ -37,7 +37,7 @@ window.RitmHome = (() => {
   }
   function header(s, {I,e,demo}) {
     return '<div class="home-brand"><button data-a="go:today" aria-label="Сегодня, RITM" class="home-wordmark">ritm.</button>'+
-      (demo?'<button class="home-demo" data-a="demomenu" aria-label="Настройки демонстрации">Refined Athletic</button>':'')+
+      (demo?'<button class="home-demo" data-a="demomenu" aria-label="Настройки демонстрации">Демо</button>':'')+
       '</div><div class="home-tools"><button class="home-icon" data-a="go:notifications" aria-label="Уведомления">'+I('bell',21)+'</button>'+
       '<button class="home-avatar-button" data-a="go:profile" aria-label="Мой профиль"><span class="user-photo">'+portrait({person:s.profile.id,name:s.profile.name},demo,e)+'</span></button></div>';
   }

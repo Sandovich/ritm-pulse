@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS workout_sets(
 CREATE TABLE IF NOT EXISTS workout_steps(
  workout TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE, idx INTEGER NOT NULL, title TEXT NOT NULL,
  status TEXT NOT NULL DEFAULT 'next', PRIMARY KEY(workout,idx));
+CREATE TABLE IF NOT EXISTS meal_categories(entry TEXT PRIMARY KEY REFERENCES food_log(id) ON DELETE CASCADE, category TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS food_log(
  id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES people(id), day TEXT NOT NULL, title TEXT NOT NULL,
  grams REAL NOT NULL, kcal REAL NOT NULL, protein REAL NOT NULL, fat REAL NOT NULL, carbs REAL NOT NULL);
@@ -28,7 +29,7 @@ def state(c, who):
         by_id[r["workout"]]["steps"].append(dict(r))
     for r in c.execute("SELECT s.* FROM workout_sets s JOIN workouts w ON w.id=s.workout WHERE w.owner=? ORDER BY position",(who,)):
         by_id[r["workout"]]["sets"].append(dict(r))
-    food = [dict(r) for r in c.execute("SELECT id,day,title,grams,kcal,protein,fat,carbs FROM food_log WHERE owner=? ORDER BY day DESC,rowid DESC",(who,))]
+    food = [dict(r) for r in c.execute("SELECT id,day,title,grams,kcal,protein,fat,carbs,(SELECT category FROM meal_categories WHERE entry=food_log.id) AS category FROM food_log WHERE owner=? ORDER BY day DESC,rowid DESC",(who,))]
     return dict(workouts=workouts, food_log=food)
 
 def number(b,key,low,high):
@@ -96,7 +97,12 @@ def record(c, who, verb, b, t, day, ident):
             if uid:
                 c.execute("UPDATE food_log SET day=?,title=?,grams=?,kcal=?,protein=?,fat=?,carbs=? WHERE id=? AND owner=?",(*values,uid,who))
             else:
-                c.execute("INSERT INTO food_log VALUES(?,?,?,?,?,?,?,?,?)",(ident(),who,*values))
+                uid=ident()
+                c.execute("INSERT INTO food_log VALUES(?,?,?,?,?,?,?,?,?)",(uid,who,*values))
+            if "category" in b:
+                if b["category"] not in ("","Завтрак","Обед","Перекус","Ужин"):
+                    raise ValueError("Выбери приём пищи.")
+                c.execute("INSERT OR REPLACE INTO meal_categories VALUES(?,?)",(uid,b["category"]))
     else:
         raise ValueError("Неизвестное действие дневника.")
     return {}

@@ -72,8 +72,8 @@ const dishes=()=>Meals.filter(allows),recipe=id=>Meals.find(m=>m.id===id),work=i
 const logo='<span class="wordmark">ritm.</span>';
 function activeTab(){
  if(['store','experts','expert','plus','product','solo','league-support','next-season'].includes(view))return 'store';
- if(['meal','food','journalFood'].includes(view))return 'food';
- if(['work','tech','train','journalTrain'].includes(view))return 'train';
+ if(['meal','food','journalFood','food-tools'].includes(view))return 'food';
+ if(['work','tech','train','journalTrain','training-settings'].includes(view))return 'train';
  if(['pulse','arena','game','setup','share','invite','choice','choice-compose'].includes(view)||view==='action'&&reply)return 'pulse';
  return ['today','journalStats'].includes(view)?'today':'';
 }
@@ -429,7 +429,7 @@ function workout(){const w=work(detail);return '<section class="workhero mono">'
 const timeText=()=>String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
 function experts() {
   return head('Твои эксперты','RITM EXPERT')+'<div class="author-list">'+Object.entries(Experts).map(([key,x])=>
-    '<button class="author" data-a="expert:'+key+'">'+photo(x.photo,'Иллюстративный портрет')+'<span>'+label('Направление')+'<strong>'+x.label+'</strong><small>'+x.area+'</small></span>'+I('arrow-up-right',17)+'</button>').join('')+'</div>'+
+    panelButton('expert:'+key,'offer-tile',photo(x.photo,'Иллюстративный портрет')+'<span><small>Личное сопровождение</small><strong>'+e(x.label)+'</strong><span>'+e(x.area)+'</span><b>'+num(Catalog[x.product].price)+' ₽ · 28 дней</b></span>')).join('')+'</div>'+
     muted('Портреты иллюстративные. Специалисты подтвердят участие и условия консультаций перед запуском.')+(demo?b('Рабочий кабинет · демо','go:league-desk','linebtn full','users'):'');
 }
 function expert(){const x=Experts[detail]||Experts.train;return '<section class="workhero">'+photo(x.photo,'Иллюстративный портрет')+'<div class="copy">'+label('Экспертное направление')+'<h1>'+x.label+'</h1><p>'+x.desc+'</p></div></section>'+muted('Имя, квалификация, опыт, дата консультации и стоимость будут опубликованы после подтверждения специалистом.')+'<h2>Как проходит ведение</h2><ul>'+Catalog[x.product].content.map(t=>'<li>'+e(t)+'</li>').join('')+'</ul><h2>Попробовать бесплатно</h2>'+b(detail==='food'?'Открыть рецепты':'Открыть домашнее занятие',detail==='food'?'expert-recipes':'work:studio','linebtn full')+'<h2>Программы специалиста</h2>'+b(detail==='food'?'FOOD 28':'RESET LEAGUE',detail==='food'?'product:FOOD':'product:RESET','linebtn full')+b(Catalog[x.product].title+' · '+num(Catalog[x.product].price)+' ₽ за 28 дней','product:'+x.product,'btn full','book-open')+b(S.interest.includes(detail+':consult')?'Интерес сохранён':'Оставить интерес к консультации','interest:'+detail+':consult','linebtn full');}
@@ -557,23 +557,27 @@ function trainingOverview(){
  const next=tracks[0], count=S.workouts.filter(w=>w.status!=='active').length;
  return '<div class="refplus"><header class="traininghero"><h1>Тренировки</h1><p>Направления, авторские занятия<br>и твой прогресс</p>'+panelButton('go:journalTrain','progresspill',I('activity',22)+'<span>Твой дневник<b>Завершено занятий: '+count+'</b></span>')+'</header><div class="themechips">'+['Все',...new Set(Workouts.map(w=>w.theme))].map(k=>b(k,'rp-filter:'+k,'chip '+(k===themeFilter?'on':''))).join('')+'</div><h2>Рекомендуем сегодня</h2>'+
  (next?panelButton('work:'+next.id,'recwork','<strong>'+e(next.title)+'</strong><span>'+next.mins+' мин · '+e(next.gear)+'</span><b>Начать　›</b>'):'')+
- '<div class="twinhead"><h2>Авторские занятия</h2>'+b('Смотреть все','go:store','textbtn')+'</div><div class="coachpair">'+['train','food'].map(k=>panelButton('expert:'+k,'spec',photo(Experts[k].photo)+'<b>'+e(Experts[k].label)+'</b>')).join('')+'</div><h2>Направления</h2><div class="themes">'+Workouts.map((w,i)=>panelButton('work:'+w.id,'',I(['dumbbell','activity','footprints'][i],24)+'<b>'+e(w.theme)+'</b>')).join('')+'</div><details><summary>Программы, параметры и история</summary>'+train()+'</details></div>';
+ '<div class="twinhead"><h2>Авторские занятия</h2>'+b('Смотреть все','go:store','textbtn')+'</div><div class="coachpair">'+['RESET','FOOD'].map(k=>panelButton('product:'+k,'spec',photo(Catalog[k].pic)+'<b>'+e(k==='RESET'?'RESET LEAGUE':k==='FOOD'?'FOOD 28':Catalog[k].title)+'</b><small>'+e(Catalog[k].who)+' · 28 дней</small><strong>'+num(Catalog[k].price)+' ₽　›</strong>')).join('')+'</div><h2>Направления</h2><div class="themes">'+Workouts.map((w,i)=>panelButton('work:'+w.id,'',I(['dumbbell','activity','footprints'][i],24)+'<b>'+e(w.theme)+'</b>')).join('')+'</div>'+b('Параметры тренировок и история','go:training-settings','linebtn full')+b('Специалисты и сопровождение','go:experts','linebtn full')+'</div>';
 }
 function foodOverview(){
  const entries=S.food_log.filter(r=>r.day===S.day),t=['kcal','protein','fat','carbs'].map(k=>entries.reduce((n,r)=>n+r[k]*r.grams/100,0)),energy=t[1]*4+t[2]*9+t[3]*4;
- const bars=['Белки','Жиры','Углеводы'].map((name,i)=>{const n=Math.round(energy?t[i+1]*[4,9,4][i]*100/energy:0);return '<div><span>'+name+' <b>'+Math.round(t[i+1])+' г</b>　'+n+'%</span><i style="--w:'+n+'%;--c:'+['#d5fc53','#dcad80','#92adc9'][i]+'"></i></div>'}).join('');
+ const goal=Number(read('energy-goal'))||0;
+ const bars=['Белки','Жиры','Углеводы'].map((name,i)=>{const n=Math.round(energy?t[i+1]*[4,9,4][i]*100/energy:0);return '<div><span>'+I(['activity','droplet','wheat'][i],16)+' '+name+' <b>'+Math.round(t[i+1])+' г</b>　'+n+'%</span><i style="--w:'+n+'%;--c:'+['#d5fc53','#dcad80','#92adc9'][i]+'"></i></div>'}).join('');
  const days=weekly().days.map(day=>{const found=S.food_log.some(r=>r.day===day);return '<span><i class="'+(found?'lit':'')+'"></i>'+new Date(day+'T12:00:00').toLocaleDateString('ru',{weekday:'short'})+'</span>'}).join('');
  return '<div class="refplus"><header class="foodhero"><small>SMART FOOD</small><h1>Питание</h1><p>Твой рацион. Энергия. Восстановление.</p></header>'+
- panelButton('go:journalFood','nutri','<span class="kcal"><strong>'+Math.round(t[0])+'</strong>ккал в дневнике</span><span class="nutribars">'+bars+'</span>')+
- panelButton('go:journalFood','foodweek','<b>Дни с записями</b><span class="weekbars">'+days+'</span>')+
+ '<nav class="foodlinks" aria-label="Питание">'+[['Мой рацион','food-section:week'],['Рецепты','food-section:recipes'],['Покупки','food-section:cart'],['Из продуктов дома','homefood'],['Для двоих',currentDinner()?'pair-meal:'+currentDinner().id:'food-section:recipes']].map(([t,a])=>b(t,a,'chip')).join('')+'</nav>'+
+ panelButton('go:journalFood','nutri','<span class="kcal" style="--energy:'+Math.min(100,goal?t[0]*100/goal:0)+'%"><strong>'+Math.round(t[0])+'</strong>'+ (goal?'из '+goal+' ккал':'ккал в дневнике')+'</span><span class="nutribars">'+bars+'</span>')+
+ b(goal?'Изменить мою цель':'Моя цель по калориям','energy-settings','textbtn')+panelButton('go:journalFood','foodweek','<b>Дни с записями</b><span class="weekbars">'+days+'</span>')+
  '<div class="twinhead"><h2>Рацион сегодня</h2><b>'+Math.round(t[0])+' ккал</b></div>'+
- (entries.length?entries.map(r=>panelButton('go:journalFood','foodline','<b>'+e(r.title)+'</b><span>'+Math.round(r.kcal*r.grams/100)+' ккал　›</span>')).join(''):muted('В дневнике за сегодня пока нет записей.'))+
- b('Записать приём пищи','go:journalFood','btn full','plus')+
+ ['Завтрак','Обед','Перекус','Ужин',...(entries.some(r=>!r.category)?['Без категории']:[])].map((k,i)=>{
+ const rows=entries.filter(r=>(r.category||'Без категории')===k);
+ return '<div class="meal-slot">'+photo(['edition/oat','edition/chick','edition/egg','edition/salad','bowl'][i],'')+'<div><b>'+k+'</b>'+(rows.length?rows.map(r=>panelButton('meal-edit:'+r.id,'mealrecord',e(r.title)+' · '+Math.round(r.kcal*r.grams/100)+' ккал　›')).join(''):'<small>Ещё нет записей</small>')+'</div>'+b('+','jr-meal:'+(i===4?'':k),'chip','')+'</div>';}).join('')+
+
  panelButton('food-settings','foodtip','<small>Твой рацион</small><strong>Подобрать питание</strong><span>Учесть продукты, время<br>и предпочтения</span>')+
- '<details '+(foodView!=='week'?'open':'')+'><summary>Меню, рецепты и покупки</summary>'+food()+'</details></div>';
+ '</div>';
 }
 
-const screens={journalTrain:journals.train,journalFood:journals.food,journalStats:journals.stats,choice:()=>choice.detail(detail),'choice-compose':choice.composer,today:exactToday,food:foodOverview,pulse:exactPulse,arena,profile,intro,dna,'dna-map':dnaMap,action:actionScreen,setup,game,meal,train:trainingOverview,work:workout,experts,expert,store:()=>programs.list()+b('Все специалисты','go:experts','linebtn full','users'),plus:programs.plus,solo:()=>programs.detail(detail),product,recap};
+const screens={'training-settings':train,'food-tools':food,journalTrain:journals.train,journalFood:journals.food,journalStats:journals.stats,choice:()=>choice.detail(detail),'choice-compose':choice.composer,today:exactToday,food:foodOverview,pulse:exactPulse,arena,profile,intro,dna,'dna-map':dnaMap,action:actionScreen,setup,game,meal,train:trainingOverview,work:workout,experts,expert,store:()=>programs.list()+b('Все специалисты','go:experts','linebtn full','users'),plus:programs.plus,solo:()=>programs.detail(detail),product,recap};
 const lifecycle=demo?createRitmLifecycle({read,save,route,draw,b,e,I,label,muted,head,num,price:Catalog.RESET.price,participantName:()=>S.profile.name||'Участник',hasSeat:seatActive,renewal:()=>S.demo_renewal}):null;
 if(lifecycle)Object.assign(screens,{'season-story':lifecycle.journey,'next-season':lifecycle.offer,'league-desk':lifecycle.desk,'league-review':()=>lifecycle.review(detail),'league-support':lifecycle.support});
 let lastPulseSource='',offerObserver;
@@ -657,7 +661,7 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
   for(const field of fields)if(field.value)data[field.dataset.preference]=field.value;
   await write('dna',{data});if([...fields].some(f=>f.dataset.preference==='gear'&&f.value))save('equip',['Без оборудования','Есть инвентарь'].includes(data.gear)?data.gear:'Все');
   document.querySelector('dialog[open]')?.close();draw();break;}
- case 'rp-filter':themeFilter=v;draw();break;case 'train-place':trainingPlace=v;draw();break;
+ case 'energy-settings':homeSheet('Моя дневная цель',field('energy-goal','Цель, ккал',read('energy-goal')||'','number','min="1"')+b('Сохранить','save-energy','btn full'));break;case 'save-energy':{const value=Number(document.getElementById('energy-goal')?.value);if(!Number.isInteger(value)||value<=0)throw Error('Введи положительное целое число.');save('energy-goal',value);draw();break;}case 'meal-edit':route('journalFood');await journals.act('jr-edit',v);break;case 'food-section':foodView=v;route('food-tools');break;case 'rp-filter':themeFilter=v;draw();break;case 'train-place':trainingPlace=v;draw();break;
  case 'author-series':programs.filter('reset');programs.filter('format','Авторские программы');route('store');break;
  case 'catalog-quick':programs.filter('reset');if(v==='Бесплатные')programs.filter('price','Бесплатно');else if(v!=='Все')programs.filter('format',v);draw();break;
  case 'food-offers':programs.filter('reset');programs.filter('goal','Питание');route('store');break;
@@ -670,7 +674,7 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
   await write('dna',{data});save('food-reviewed',true);document.querySelector('#home-sheet')?.close();draw();break;}
  case 'pair-meal':portions=2;route('meal',v);break;
  case 'dinner':save('dinner-id',v);foodView='week';route('food');break;
- case 'homefood':qPantry=true;foodView='recipes';route('food');break;case 'alttrain':route('train');notice('Выбери знакомый вариант под своё оборудование.');break;
+ case 'homefood':qPantry=true;foodView='recipes';route('food-tools');break;case 'alttrain':route('train');notice('Выбери знакомый вариант под своё оборудование.');break;
  case 'comeback':time=5;taskKind='walk';activeGame='';reply=null;route('action');notice('Начни с доступного действия на пять минут.');break;
  case 'action':activeGame='';reply=null;taskKind=v||'move';privateAction=true;route('action');break;
  case 'pulse-reply':if(incoming())return handle('respond');homeSheet('Ответы друзей',muted('Когда кто-то из твоего круга поделится делом, здесь можно будет ответить своим.')+b('Пригласить друга в круг','homeinvite','linebtn full','users'));break;
@@ -710,7 +714,7 @@ async function handle(id){const [cmd,...args]=id.split(':'),v=args.join(':');if(
    if(v==='kitchen'){mt='Ужин';foodView=read('food-reviewed')||S.dna?.limit?'recipes':'week';onlyFav=false;qPantry=false;portions=1;route('food');}
    else return handle('work:'+v);
    break;
- case 'expert-recipes':foodView='recipes';route('food');break;case 'expert':route('expert',v);break;case 'product':route('product',v);expose('offers');break;
+ case 'expert-recipes':foodView='recipes';route('food-tools');break;case 'expert':route('expert',v);break;case 'product':route('product',v);expose('offers');break;
  case 'book':if(!await expose('offers'))throw Error('Не удалось открыть предложение. Проверь связь и повтори.');await write('book',{sku:v});draw();notice(demo?'Демозаявка сохранена.':'Заявка сохранена.');break;
  case 'refund-review':if(demo&&S.booking?.sku===detail&&(detail==='RESET'||personalOffer(detail))&&S.booking.paid_kopeks>S.booking.refunded_kopeks)homeSheet('Вернуть оплату за сезон?',muted('Будет оформлен учебный возврат по этой заявке.')+b('Вернуть '+num((S.booking.paid_kopeks-S.booking.refunded_kopeks)/100)+' ₽ в демо','receipt:refund','btn full')+b('Оставить сезон','sheetclose','textbtn full'));break;
  case 'receipt':if(demo){S=await api('/demo/receipt',{kind:v});notice('');draw();document.querySelector('.order-state')?.focus({preventScroll:true});}break;
