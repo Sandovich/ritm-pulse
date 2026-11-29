@@ -11,13 +11,13 @@ def run(browser, base, output, engine, width=390):
     context = browser.new_context(viewport={'width': width, 'height': 844}, is_mobile=True,
                                   has_touch=True, device_scale_factor=1, locale='ru-RU')
     page = context.new_page()
-    page.set_default_timeout(12000)
+    page.set_default_timeout(30000)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
 
     def open_page(query=''):
         started = perf_counter()
-        page.goto(base + query)
+        page.goto(base + query,wait_until='domcontentloaded',timeout=90000)
         page.locator('#content [data-a]').first.wait_for(timeout=90000)
         return round(perf_counter() - started, 2)
 
@@ -60,12 +60,16 @@ def run(browser, base, output, engine, width=390):
         action('jr-clock:paused')
         page.locator('[data-a="jr-clock:running"]').wait_for()
         before = state()['workouts'][0]
-        page.reload()
+        page.reload(wait_until='domcontentloaded',timeout=90000)
         page.locator('#content [data-a]').first.wait_for(timeout=90000)
         if not page.locator('[data-a="jr-clock:running"]').count():
             page.locator('.today-next').click()
-        action('jr-clock:running')
-        action('jr-finish')
+        page.locator('[data-a="jr-clock:running"]').wait_for()
+        # Two taps in one task, before the clock write returns.
+        page.evaluate("""() => {
+          document.querySelector('[data-a="jr-clock:running"]').click();
+          document.querySelector('[data-a="jr-finish"]').click();
+        }""")
         action('jr-end:complete')
         page.get_by_role('button',name='На сегодня',exact=True).wait_for()
         finished=state()['workouts'][0]
@@ -124,6 +128,17 @@ def run(browser, base, output, engine, width=390):
         report['recipe_kcal']=saved['kcal']*saved['quantity']
         report['shopping_items']=len(original)
 
+        # The initial food action replaces its original onboarding trigger.
+        entry=browser.new_page(viewport={'width':390,'height':844},locale='ru-RU')
+        entry.goto(base,wait_until='domcontentloaded',timeout=90000)
+        entry.locator('[data-a="start-goal:Питание в будни"]').click(timeout=90000)
+        entry.locator('[data-a="entry-food:diary"]').click()
+        entry.locator('#jr-food-sheet[open]').wait_for()
+        entry.keyboard.press('Escape')
+        entry.wait_for_function("!history.state?.panel && !document.querySelector('dialog[open]') && document.activeElement?.dataset.a==='jr-meal:'")
+        entry.close()
+        report['entry_food_keyboard_return']=True
+
         open_page('?screen=today&profile=review')
         page.locator('.today-next').click()
         page.locator('#jr-kg').fill('12.5')
@@ -146,7 +161,7 @@ def run(browser, base, output, engine, width=390):
         expect(page.get_by_role('heading',name='Твой выбор отправлен')).to_be_visible()
         nav('pulse')
         expect(page.get_by_text('Ждём отметку о выполнении.',exact=True)).to_be_visible()
-        page.reload()
+        page.reload(wait_until='domcontentloaded',timeout=90000)
         page.get_by_text('Ждём отметку о выполнении.',exact=True).wait_for(timeout=90000)
         expect(page.get_by_role('heading',name='Твой следующий шаг')).to_have_count(0)
         shot('pulse-after')

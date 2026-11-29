@@ -77,7 +77,13 @@ function updateEventPreview() {
 const panelRestorers=new Map();
 const pluralRules=new Intl.PluralRules('ru');
 const formOf=(n,one,few,many)=>({one,few,many})[pluralRules.select(n)]||many;
-let invokingButton=null;
+let invokingButton=null, pendingPanelFocus=null, finishAfterClock=null;
+function focusAfterPanel(action){
+ const trigger=action && document.querySelector('[data-a="'+CSS.escape(action)+'"]');
+ const fallback=['food','journalFood'].includes(view) && document.querySelector('[data-a="jr-meal:"]');
+ if(trigger||fallback)(trigger||fallback).focus({preventScroll:true});
+ else focusPageStart();
+}
 function ownPanel(panel,reopen,origin=invokingButton||document.activeElement,descriptor=null){
  const current=history.state||{};
  const id=current.panel||nonce();
@@ -90,9 +96,10 @@ function ownPanel(panel,reopen,origin=invokingButton||document.activeElement,des
  if(action)panel.dataset.trigger=action;
  panel.addEventListener('close',()=>{
    if(panel.dataset.leaving)return;
-   if(history.state?.panel===id)history.back();
-   const trigger=origin?.isConnected?origin:action?document.querySelector('[data-a="'+CSS.escape(action)+'"]'):null;
-   trigger?.focus({preventScroll:true});
+   if(history.state?.panel===id){
+     pendingPanelFocus={action,view,detail};
+     history.back();
+   }else focusAfterPanel(action);
  },{once:true});
 }
 function restorePanel(r){
@@ -132,7 +139,8 @@ const route=(name,arg='',push=true)=>{
 };
 const back=()=>{if(history.state?.ritm&&stack.length&&history.state.depth!==0){history.back();return;}const old=stack.pop()||['today',''];route(...old,false);};
 window.addEventListener('popstate',ev=>{
- const panel=document.querySelector('dialog[open]'),returnFocus=panel?.dataset.trigger;
+ const panel=document.querySelector('dialog[open]'),closed=pendingPanelFocus;
+ pendingPanelFocus=null;
  closePanels();const r=ev.state;
  if(!ready||!r?.ritm)return;
  const changed=r.view!==view||r.detail!==detail;
@@ -141,7 +149,7 @@ window.addEventListener('popstate',ev=>{
  draw();if(changed&&!r.panel)focusPageStart();
  requestAnimationFrame(()=>scrollTo(0,r.y||0));
  if(r.panel)restorePanel(r);
- else if(returnFocus)document.querySelector('[data-a="'+CSS.escape(returnFocus)+'"]')?.focus({preventScroll:true});
+ else if(!changed && (panel || closed?.view===view && closed.detail===detail))focusAfterPanel(panel?.dataset.trigger||closed?.action);
 });
 
 const opt=(name,val)=>e(name)+'="'+e(val)+'"';
@@ -1115,7 +1123,13 @@ async function shareText(t,text){if(navigator.share){await navigator.share({titl
 async function recapShare(downloadOnly=false){const w=RitmHome.week(S,weekly),canvas=document.createElement('canvas');canvas.width=800;canvas.height=530;const ctx=canvas.getContext('2d');ctx.fillStyle='#101110';ctx.fillRect(0,0,800,530);ctx.fillStyle='#d5fc53';ctx.font='bold 70px Arial';ctx.fillText('ritm.',50,100);ctx.fillStyle='#f5f6f2';ctx.font='bold 46px Arial';ctx.fillText('Моя неделя',50,220);ctx.font='bold 76px Arial';ctx.fillText(w.percent+'%',50,337);ctx.font='27px Arial';ctx.fillText(w.caption,50,405);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const file=new File([blob],'RITM-RECAP.png',{type:'image/png'});if(!downloadOnly&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'RITM RECAP'});}else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);notice('Карточка подготовлена.');}}
 async function seed(){if(demo){const seeded=await api('/demo/seed',{});S=seeded.profile?seeded:await api('/api/me');}}
 document.addEventListener('click',async ev=>{
- const el=ev.target.closest('[data-a]');if(!el||busy)return;
+ const el=ev.target.closest('[data-a]');if(!el)return;
+ if(busy){
+   // Opening the finish prompt is reversible. Keep this gesture while the clock write settles.
+   if(el.dataset.a==='jr-finish' && invokingButton?.dataset.a.startsWith('jr-clock:') && view==='journalTrain')
+     finishAfterClock=journals.active()?.id;
+   return;
+ }
  busy=true;invokingButton=el;
  const indicator=setTimeout(()=>{el.setAttribute('aria-busy','true');if(el.isConnected)el.disabled=true;},180);
  try{
@@ -1126,8 +1140,15 @@ document.addEventListener('click',async ev=>{
    if(sheet?.open&&!el.dataset.a.startsWith('time:'))sheet.close();
    if(view==='dna')sessionStorage.setItem(key('onboarding'),JSON.stringify({step,mode:formMode,draft}));
 
- }catch(err){if(err.name!=='AbortError')notice(err.message||'Попробуй ещё раз.');}
- finally{invokingButton=null;clearTimeout(indicator);if(el.hasAttribute('aria-busy')){el.removeAttribute('aria-busy');el.disabled=false;}busy=false;}
+ }catch(err){finishAfterClock=null;if(err.name!=='AbortError')notice(err.message||'Попробуй ещё раз.');}
+ finally{
+   invokingButton=null;clearTimeout(indicator);
+   if(el.hasAttribute('aria-busy')){el.removeAttribute('aria-busy');el.disabled=false;}
+   busy=false;
+   const workout=finishAfterClock;finishAfterClock=null;
+   if(workout && view==='journalTrain' && journals.active()?.id===workout)
+     document.querySelector('[data-a="jr-finish"]')?.click();
+ }
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='duel-reward'){duelReward=ev.target.value;rememberEventDraft();}
  if(view==='setup'&&ev.target.id==='slot'){calendarSlot=ev.target.value;rememberEventDraft();updateEventPreview();}
