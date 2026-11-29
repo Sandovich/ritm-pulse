@@ -57,6 +57,16 @@ def enum(v, options, label):
 def log(c, who, t, kind, game=None, minutes=None, nonce=None):
     c.execute('INSERT OR IGNORE INTO events(person,at,kind,game,minutes,nonce) VALUES(?,?,?,?,?,?)', (who, t, kind, game, minutes, nonce))
 
+def private_activity(c, who, kind, minutes, t, source_id, label, recorded_day=None):
+    """One private activity per source, independently of the daily game cap."""
+    prior=one(c,'SELECT id FROM actions WHERE person=? AND task=?',(who,source_id))
+    if prior:return prior['id']
+    aid=ident()
+    c.execute('INSERT INTO actions VALUES(?,?,?,?,?,?,?,?,?)',(aid,who,recorded_day or str(day(t)),kind,minutes,t,'original',source_id,label))
+    c.execute('INSERT INTO hidden_actions VALUES(?)',(aid,))
+    log(c,who,t,'food_action_completed' if kind=='food' else 'action_completed',minutes=minutes,nonce=source_id)
+    return aid
+
 def joinable(c, g, t):
     count = one(c, 'SELECT COUNT(*) FROM members WHERE game=?', (g['id'],))[0]
     return t < g['expires'] and 0 < count < (4 if g['mode'] == 'circle' else 2)
@@ -82,6 +92,9 @@ def snapshot(c, who, t):
                 viewer_joined = one(c, 'SELECT joined FROM members WHERE game=? AND person=?', (g['id'], who))[0]
                 shared_since = max(started, viewer_joined)
                 visible = 'NOT EXISTS (SELECT 1 FROM hidden_actions h WHERE h.action=actions.id)'
+                shared=one(c,'SELECT COUNT(*) AS actions,COUNT(DISTINCT day) AS days FROM actions WHERE person=? AND at>=? AND '+visible,(m['id'],max(shared_since,t-7*86400)))
+                m['shared_actions_7']=shared['actions']
+                m['shared_days_7']=shared['days']
                 a = one(c, 'SELECT COUNT(DISTINCT kind) FROM actions WHERE person=? AND day=? AND at>=? AND ' + visible, (m['id'], str(day(t)), shared_since))
                 latest = one(c, 'SELECT id,kind,at FROM actions WHERE person=? AND at>=? AND at>? AND ' + visible + ' ORDER BY at DESC LIMIT 1', (m['id'], shared_since, t - 86400))
                 source = latest['id'] if latest else None
@@ -97,13 +110,37 @@ def snapshot(c, who, t):
     return dict(**diary.state(c, who), **choices.state(c, who, t), **journey.extra(c, who, t), **season.state(c, who, t), push_key=notifications.public_key(), profile=profile, day=str(day(t)), server_time=t, games=games, pulse=circles, actions=rows(c, 'SELECT id,kind,minutes,task,label,at,NOT EXISTS(SELECT 1 FROM hidden_actions h WHERE h.action=actions.id) AS shared FROM actions WHERE person=? AND day=? ORDER BY at', (who, str(day(t)))))
 
 def operate(c, who, verb, b, t, *, choice_guest=False):
+    if verb=='journal_credit':
+        w=one(c,'SELECT w.day,d.linked_action,d.catalog FROM workouts w JOIN workout_details d ON d.workout=w.id WHERE w.owner=? AND w.id=? AND w.status IN (\'complete\',\'partial\')',(who,b.get('id')))
+        need(w and w['linked_action'],'Сначала сохрани результат занятия.')
+        action=one(c,'SELECT * FROM actions WHERE id=? AND person=?',(w['linked_action'],who))
+        g=one(c,'SELECT g.*,m.kind,m.joined FROM games g JOIN members m ON m.game=g.id WHERE g.id=? AND m.person=?',(b.get('game'),who))
+        need(g and g['mode'] in ('duel','relay') and live(g,t),'Это соревнование уже недоступно.')
+        need(g['kind']==action['kind'] and action['day']==str(day(t)) and action['at']>=g['joined'] and (not g['starts'] or action['at']>=g['starts']),'Зачесть можно сегодняшнее занятие нужного вида, выполненное после вступления.')
+        need(g['mode']!='relay' or g['host']!=who,'Автор уже передал свой ход в эстафету.')
+        if g['mode']=='relay':
+            previous=one(c,'SELECT action FROM marks WHERE game=? AND person=?',(g['id'],who))
+        else:previous=one(c,'SELECT action FROM marks WHERE game=? AND person=? AND day=?',(g['id'],who,str(day(t))))
+        if previous:return {'workout':b.get('id'),'game':g['id'],'credited':False,'already_credited':True}
+        c.execute('INSERT INTO marks VALUES(?,?,?,?)',(g['id'],who,str(day(t)),action['id']))
+        log(c,who,t,g['mode']+'_completed',g['id'],action['minutes'],g['id']+str(day(t)))
+        return {'workout':b.get('id'),'game':g['id'],'credited':True}
     if isinstance(verb, str) and verb.startswith('journal_'):
-        return diary.record(c, who, verb, b, t, day, ident)
+        journey.ensure_cycles(c,who)
+        result=diary.record(c, who, verb, b, t, day, ident)
+        if verb in ('journal_end','journal_log') and result.get('status') in ('complete','partial'):
+            w=one(c,'SELECT w.*,d.catalog,d.elapsed_seconds,d.linked_action,d.enrollment_id FROM workouts w JOIN workout_details d ON d.workout=w.id WHERE w.id=? AND w.owner=?',(result['workout'],who))
+            kind='walk' if w['catalog']=='walk' else 'move'
+            action=w['linked_action'] or private_activity(c,who,kind,round(w['elapsed_seconds']/60,2),t,'workout:'+w['id'],w['title'],w['day'])
+            c.execute('UPDATE workout_details SET linked_action=? WHERE workout=?',(action,w['id']))
+            if w['catalog'] and w['enrollment_id']:
+                journey.mark_solo(c,who,kind,kind,{'workout':w['catalog']},w['day'],action,w['enrollment_id'])
+            return {**result,'action':action,'solo_progress':journey.solo_state(c,who)}
+        return result
     if verb in ('choice_create', 'choice_open', 'choice_vote', 'choice_complete', 'choice_share'):
 
-        def finish(kind, minutes):
-            task = choices.FOOD_TASK if kind == 'food' else kind
-            return operate(c, who, 'done', {'kind': kind, 'minutes': minutes, 'task': task, 'visibility': 'private'}, t, choice_guest=True)['action']
+        def finish(kind, minutes, choice_id):
+            return private_activity(c,who,kind,minutes,t,'choice:'+choice_id,choices.FOOD_TASK if kind=='food' else kind)
         return choices.operate(c, who, verb, b, t, log=log, day=day, finish=finish, minutes_allowed=MINUTES)
     if verb in ('dna', 'interest', 'cheer', 'solo-select'):
         return journey.operate(c, who, verb, b, t)
@@ -189,7 +226,9 @@ def operate(c, who, verb, b, t, *, choice_guest=False):
         if impulse:
             peer = one(c, 'SELECT a.person,a.at FROM actions a JOIN members m ON m.person=a.person JOIN members viewer ON viewer.game=m.game AND viewer.person=? WHERE m.game=? AND a.id=? AND a.at>=MAX(m.joined,viewer.joined) AND a.at>? AND NOT EXISTS(SELECT 1 FROM hidden_actions h WHERE h.action=a.id)', (who, gref, impulse, t - 86400))
             need(visibility == 'circle' and gref and (g['mode'] == 'circle') and peer and (peer['person'] != who), 'Этот импульс недоступен.')
-        key = 'daily-food' if kind == 'food' else kind
+        # The request identifies a performed action. Daily limits belong to marks,
+        # not to the private activity diary or a later reply to a friend.
+        key = 'entry:' + str(b.get('nonce') or ident())
         prior = one(c, 'SELECT * FROM actions WHERE person=? AND day=? AND task=?', (who, str(day(t)), key))
         if gref and g['mode'] == 'relay' and one(c, 'SELECT 1 FROM marks WHERE game=? AND person=?', (gref, who)):
             return {'action': one(c, 'SELECT action FROM marks WHERE game=? AND person=?', (gref, who))[0]}
@@ -220,7 +259,7 @@ def operate(c, who, verb, b, t, *, choice_guest=False):
         for g in rows(c, 'SELECT g.*,m.joined,m.kind FROM games g JOIN members m ON g.id=m.game WHERE m.person=? AND m.kind=?', (who, kind)):
             if not live(g, t) or actual < g['joined'] or (g['starts'] and actual < g['starts']):
                 continue
-            if g['mode'] == 'duel' and (gref == g['id'] or not one(c, 'SELECT 1 FROM hidden_actions WHERE action=?', (aid,))) or (g['mode'] == 'relay' and g['id'] == gref and (who != g['host'])):
+            if g['mode'] == 'duel' and gref == g['id'] or (g['mode'] == 'relay' and g['id'] == gref and (who != g['host'])):
                 n = c.execute('INSERT OR IGNORE INTO marks VALUES(?,?,?,?)', (g['id'], who, str(day(t)), aid)).rowcount
                 if n:
                     log(c, who, t, g['mode'] + '_completed', g['id'], logged_minutes, g['id'] + str(day(t)))

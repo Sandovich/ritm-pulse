@@ -1,5 +1,5 @@
-﻿@layer foundation, exact, media, polish;
-@import url("assets/exact-ui/base.css?v=layout1") layer(foundation);
+@layer foundation, exact, media, polish;
+@import url("assets/exact-ui/base.css?v=logic2") layer(foundation);
 @import url("exact.css") layer(exact);
 @import url("assets/exact-ui/composition.css") layer(media);
-@import url("assets/exact-ui/polish.css?v=layout1") layer(polish);
+@import url("assets/exact-ui/polish.css?v=logic2") layer(polish);

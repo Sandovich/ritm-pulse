@@ -31,7 +31,7 @@ METRICS = {
     'Питание в будни': ('Будних дней с запланированной едой за последние 5 будней', 5),
     'Больше движения': ('Дней с прогулкой за последние 7 дней', 7),
 }
-BOOKINGS_TABLE = "CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY,person TEXT NOT NULL REFERENCES visitors,sku TEXT NOT NULL,price INTEGER NOT NULL, seats INTEGER NOT NULL,at REAL NOT NULL, UNIQUE(person,sku));"
+BOOKINGS_TABLE = "CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY,person TEXT NOT NULL REFERENCES visitors,sku TEXT NOT NULL,price INTEGER NOT NULL, seats INTEGER NOT NULL,at REAL NOT NULL);"
 RECEIPTS_TABLE = "CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY,ref TEXT NOT NULL REFERENCES bookings,kind TEXT NOT NULL CHECK(kind IN ('paid','refund')),kopeks INTEGER NOT NULL CHECK(kopeks>0),at REAL NOT NULL,partner TEXT NOT NULL);"
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS seasons(person TEXT PRIMARY KEY REFERENCES people, started REAL NOT NULL, plan TEXT NOT NULL, baseline INTEGER, goal_value INTEGER, comparison TEXT NOT NULL);
@@ -46,9 +46,9 @@ CREATE TABLE IF NOT EXISTS recovery(person TEXT PRIMARY KEY REFERENCES people,di
 def check(ok,msg):
     if not ok: raise ValueError(msg)
 def ensure_product_orders(c):
-    """Upgrade the original one-order constraint without changing references or prices."""
+    """Allow a new order after refund; keep every earlier receipt and reference."""
     old = c.execute("""SELECT 1 FROM pragma_index_list('bookings') AS idx
-        WHERE idx.[unique] AND (SELECT group_concat(name) FROM pragma_index_info(idx.name))='person'""").fetchone()
+        WHERE idx.[unique] AND (SELECT group_concat(name) FROM pragma_index_info(idx.name)) IN ('person','person,sku')""").fetchone()
     if not old:
         return
     c.execute('SAVEPOINT migrate_product_orders')
@@ -73,7 +73,7 @@ def product_orders(c, person, at):
         COALESCE(SUM(CASE WHEN r.kind='paid' THEN r.kopeks END),0) AS paid_kopeks,
         COALESCE(SUM(CASE WHEN r.kind='refund' THEN r.kopeks END),0) AS refunded_kopeks
         FROM bookings b LEFT JOIN receipts r ON r.ref=b.ref AND r.at<=?
-        WHERE b.person=? GROUP BY b.ref ORDER BY b.at,b.rowid""", (at,person))
+        WHERE b.person=? GROUP BY b.ref ORDER BY b.at DESC,b.rowid DESC""", (at,person))
     orders = [dict(row) for row in rows]
     for order in orders:
         sku=order['sku']
@@ -88,7 +88,8 @@ def state(c,p,t):
     row=c.execute('SELECT * FROM seasons WHERE person=?',(p,)).fetchone()
     v=c.execute('SELECT arm,ordering,channel FROM visitors WHERE person=?',(p,)).fetchone()
     orders=product_orders(c,p,t)
-    result={'allocation':dict(v) if v else None,'bookings':orders,'booking':orders[0] if orders else None,'season':None}
+    primary = next((o for o in reversed(orders) if o['paid_kopeks'] > o['refunded_kopeks']), None)
+    result={'allocation':dict(v) if v else None,'bookings':orders,'booking':primary or (orders[0] if orders else None),'season':None}
     if not row:return result
     plan=json.loads(row['plan']);focus=plan['focus']; start=row['started']
     d=min(28,int((t-start)//86400)+1)
@@ -112,9 +113,13 @@ def operate(c,p,verb,data,t):
         check(c.execute("SELECT 1 FROM exposures WHERE person=? AND step='offers'",(p,)).fetchone(),'Сначала откройте предложения.')
         ensure_product_orders(c)
         _,price,seats=OFFERS[sku]
-        c.execute("""INSERT INTO bookings(ref,person,sku,price,seats,at) VALUES(?,?,?,?,?,?)
-            ON CONFLICT(person,sku) DO NOTHING""",(secrets.token_hex(7).upper(),p,sku,price,seats,t))
-        ref=c.execute('SELECT ref FROM bookings WHERE person=? AND sku=?',(p,sku)).fetchone()[0]
+        existing = next((o for o in product_orders(c,p,t)
+                         if o['sku']==sku and (not o['paid_kopeks'] or o['paid_kopeks']>o['refunded_kopeks'])),None)
+        if existing:
+            return {'ref':existing['ref']}
+        ref=secrets.token_hex(7).upper()
+        c.execute('INSERT INTO bookings(ref,person,sku,price,seats,at) VALUES(?,?,?,?,?,?)',
+                  (ref,p,sku,price,seats,t))
         return {'ref':ref}
     if verb=='season':
         plan=data.get('plan');check(isinstance(plan,dict) and all(plan.get(k) in values for k,values in FIELDS.items()),'Проверьте ответы анкеты.')

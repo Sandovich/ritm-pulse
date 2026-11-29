@@ -11,7 +11,7 @@ window.RitmHome = (() => {
   function week(s, weekly) {
     if (s.season || !s.home_plan?.length) {
       const w = weekly();
-      return {percent:w.percent, caption:w.total+" из "+w.target+" дней по плану", days:w.days.map((date,i)=>({date,level:w.counts[i]?1:0}))};
+      return {percent:w.percent, caption:s.season?w.total+" из "+w.target+" дней по плану":w.total?"Активных дней: "+w.total:"Начни с одного дела", days:w.days.map((date,i)=>({date,level:w.counts[i]?1:0}))};
     }
     const marks = new Set(s.history.map(a=>a.day+"|"+a.kind));
     let done=0, target=0;
@@ -40,7 +40,7 @@ window.RitmHome = (() => {
     return '<div class="home-brand"><button data-a="go:today" aria-label="Сегодня, RITM" class="home-wordmark">ritm.</button>'+
       (demo?'<button class="home-demo" data-a="demomenu" aria-label="Настройки демонстрации">Демо</button>':'')+
       '</div><div class="home-tools"><button class="home-icon" data-a="go:notifications" aria-label="Уведомления">'+I('bell',21)+'</button>'+
-      '<button class="home-avatar-button" data-a="go:profile" aria-label="Мой профиль"><span class="user-photo">'+portrait({person:s.profile.id,name:s.profile.name},demo,e)+'</span></button></div>';
+      '<button class="home-avatar-button" data-a="go:profile" aria-label="Мой профиль"><span class="user-photo">'+portrait({person:s.profile.id,name:s.profile.name},demo&&Boolean(s.home_plan?.length),e)+'</span></button></div>';
   }
   function ring(value) {
     return '<svg viewBox="0 0 104 104" class="home-ring" aria-hidden="true"><circle class="track" cx="52" cy="52" r="46"/><circle class="progress" cx="52" cy="52" r="46" pathLength="100" stroke-dasharray="'+value+' 100" transform="rotate(-90 52 52)"/><circle class="inner" cx="52" cy="52" r="35"/><path d="M28 54h13l7-17 11 32 7-15h12"/></svg>';
@@ -51,7 +51,7 @@ window.RitmHome = (() => {
       const label=weekLabels[calendarDay(date).getUTCDay()];
       return '<span aria-label="'+date+', '+Math.round(level*100)+'%"><i style="--fill:'+Math.round(level*100)+'%"></i><small>'+label+'</small></span>';
     }).join("");
-    return '<button class="home-week" data-a="homeplan" aria-label="Мой план недели, '+w.percent+' процентов. '+w.caption+'"><span class="week-values"><span class="home-eyebrow">Твоя неделя</span><strong>'+w.percent+'<em>%</em></strong><span class="week-caption">'+w.caption+'</span><span class="day-bars">'+bars+'</span></span>'+ring(w.percent)+'</button>';
+    return '<button class="home-week" data-a="go:week" aria-label="Мой план недели, '+w.percent+' процентов. '+w.caption+'"><span class="week-values"><span class="home-eyebrow">Твоя неделя</span><strong>'+w.percent+'<em>%</em></strong><span class="week-caption">'+w.caption+'</span><span class="day-bars">'+bars+'</span></span>'+ring(w.percent)+'</button>';
   }
   function circle(s,helpers) {
     const {I,e,demo}=helpers;

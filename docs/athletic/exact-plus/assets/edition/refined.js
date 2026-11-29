@@ -8,7 +8,7 @@
    const title=select.getAttribute('aria-label')||select.labels?.[0]?.childNodes[0]?.textContent?.trim()||'Выбери вариант';
    function refresh(){
      const value=select.selectedOptions[0]?.textContent||'Выбрать';
-     trigger.textContent=value+'　⌄';trigger.disabled=select.disabled;
+     trigger.textContent=value;trigger.classList.add('has-chevron');trigger.disabled=select.disabled;
      trigger.setAttribute('aria-label',title+' · '+value);
    }
    trigger.setAttribute('aria-haspopup','dialog');

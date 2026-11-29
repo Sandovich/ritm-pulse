@@ -32,10 +32,10 @@ def request(raw):
                 order_ref = query['body'].get('ref')
                 if order_ref is None:
                     # A previous client could identify its only payable order implicitly.
-                    candidates = c.execute("SELECT ref FROM bookings WHERE person=? AND sku IN ('RESET','TRAIN','NUTRI') LIMIT 2", (actor,)).fetchall()
+                    candidates = c.execute("SELECT ref FROM bookings WHERE person=? AND sku IN ('RESET','TRAIN','NUTRI','FOOD','DUO') LIMIT 2", (actor,)).fetchall()
                     if len(candidates)==1:
                         order_ref=candidates[0][0]
-                booking = c.execute("SELECT ref,price FROM bookings WHERE person=? AND ref=? AND sku IN ('RESET','TRAIN','NUTRI')", (actor,order_ref)).fetchone()
+                booking = c.execute("SELECT ref,price FROM bookings WHERE person=? AND ref=? AND sku IN ('RESET','TRAIN','NUTRI','FOOD','DUO')", (actor,order_ref)).fetchone()
                 kind = query['body'].get('kind')
                 core.need(booking and kind in ('paid','refund'), 'Сначала открой заявку на сезон с учебной оплатой.')
                 ref, price = booking
@@ -80,7 +80,7 @@ def request(raw):
                 game=core.one(c,'SELECT g.*,p.name FROM games g JOIN people p ON p.id=g.host WHERE token=?',(token,))
                 core.need(game,'Приглашение доступно в браузере, в котором создана игра.')
                 core.log(c,actor,t,'invite_viewed',game['id'],nonce=game['id'])
-                result={'mode':game['mode'],'name':game['name'],'open':core.joinable(c,game,t),'member':bool(core.one(c,'SELECT 1 FROM members WHERE game=? AND person=?',(game['id'],actor))),'proposed':game['proposed'],'reward':core.choices.reward(c,game['id']) if game['mode']=='duel' else ''}
+                result={'game':game['id'],'expires':game['expires'],'starts':game['starts'],'mode':game['mode'],'name':game['name'],'open':core.joinable(c,game,t),'member':bool(core.one(c,'SELECT 1 FROM members WHERE game=? AND person=?',(game['id'],actor))),'proposed':game['proposed'],'reward':core.choices.reward(c,game['id']) if game['mode']=='duel' else ''}
             else:raise ValueError('Этот режим доступен на сервере RITM.')
             if isinstance(result,dict) and "profile" in result:
                 result["home_plan"]=home_plan(c,actor,t)

@@ -1,7 +1,18 @@
 'use strict';
 
-window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face, label, demo, heartbeat}) {
-  let draft = {options: [], minutes: 10, parent: null};
+window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face, label, demo, heartbeat, read=()=>null, save=()=>{}}) {
+  let draft = {options: [], minutes: 10, parent: null}, draftOwner='';
+  function restoreDraft(){
+    const owner=state()?.profile?.id;
+    if(!owner||owner===draftOwner)return;
+    const stored=read('choice-draft')||{};
+    const allowed=new Set((state().choice_plan||[]).map(option=>option.id));
+    draft={options:Array.isArray(stored.options)?[...new Set(stored.options.filter(id=>allowed.has(id)))].slice(0,2):[],
+      minutes:[5,10,20,30,60].includes(stored.minutes)?stored.minutes:10,parent:typeof stored.parent==='string'?stored.parent:null};
+    draftOwner=owner;
+  }
+  const rememberDraft=()=>save('choice-draft',draft);
+  const deadline=item=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow',hourCycle:'h23'}).format(new Date(((item.voted||item.created)+86400)*1000))+' МСК';
   let opened = null;
   let openedToken = '';
   let picked = '';
@@ -25,21 +36,23 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
       '<div class="choice-option choice-result">'+content+'</div>';
   }
   function composer() {
+    restoreDraft();
     const options = state().choice_plan || [];
     return '<section class="choice-flow">'+label('PULSE / CHOICE')+
-      '<h1>'+(draft.parent?'Теперь твой ход.':'Выбери мой ход.')+'</h1>'+
-      '<p class="choice-lead">Выбери два дела, на которые у тебя сегодня есть силы. Друг решит, с какого начать.</p>'+
+      '<h1>Попросить выбрать для меня</h1>'+
+      '<p class="choice-lead">Выполняешь ты. Предложи два действия, а друг выберет одно из них.</p>'+
+      '<p class="hint">Дождись выбора, затем выполни новое действие. Прежние записи не засчитываются. На выбор и затем на выполнение даётся по 24 часа.</p>'+
       '<h2>Сколько есть времени?</h2><div class="chips">'+[5,10,20,30,60].map(n=>b(n+' мин','choice-minutes:'+n,'chip '+(n===draft.minutes?'on':''))).join('')+
       '</div><div class="between"><h2>Дела из твоего плана</h2><small>'+draft.options.length+' из 2</small></div>'+
       '<div class="choice-options">'+options.map(option=>optionRow(option,draft.options.includes(option.id),'choice-option',draft.options.length===2&&!draft.options.includes(option.id))).join('')+'</div>'+
       (!options.length?'<p class="hint">В плане пока нет доступных действий.</p>':'')+
-      button(draft.parent?'Передать выбор другу':'Создать приглашение','choice-create',draft.options.length===2)+demoNote()+'</section>';
+      button('Создать приглашение для друга','choice-create',draft.options.length===2)+demoNote()+'</section>';
   }
   function status(item) {
-    if (item.completed) return item.role==='owner'?'Ты выполнил свой ход':'Ход выполнен';
-    if (item.expired) return 'Время хода вышло';
-    if (item.selected) return item.role==='owner'?'Друг сделал выбор':'Твой выбор принят';
-    return item.role==='owner'?'Ждём выбора друга':'Выбери ход друга';
+    if(item.completed)return item.role==='owner'?'Ты подтвердил выполнение':'Друг подтвердил выполнение';
+    if(item.expired)return 'Срок приглашения истёк';
+    if(item.selected)return item.role==='owner'?'Твоё дело выбрано':'Выбор отправлен · ждём отметку';
+    return item.role==='owner'?'Ждём выбора друга':'Нужен твой выбор';
   }
   function noticeRows() {
     return items().filter(item => !item.expired && (
@@ -48,7 +61,7 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
     )).map(item => [status(item),selected(item)?.title || (item.name||'Друг')+' предлагает поменяться ролями','choice-open:'+item.id]);
   }
   function invitationCard() {
-    return '<section class="pulse-invitation">'+I('zap',24)+'<h2>Пусть друг выберет твой ход</h2>'+
+    return '<section class="pulse-invitation">'+I('zap',24)+'<h2>Попросить друга выбрать для меня</h2>'+
       '<p>Предложи два дела и отправь ссылку. Друг выберет одно без регистрации.</p>'+
       b('Предложить два дела','choice-new','btn','arrow-right')+'</section>';
   }
@@ -88,26 +101,27 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
     let body;
     if (item.completed) {
       const child=items().find(x=>x.parent===item.id);
-      body='<h1>Ход выполнен.</h1>'+(chosen?optionRow(chosen,false):'')+'<p class="choice-lead">'+(owner?'Друг увидит, какое дело ты сделал.':'Теперь можно поменяться ролями. Предложи свои два дела другу.')+'</p>'+
+      body='<h1>'+(owner?'Ты подтвердил выполнение.':'Друг подтвердил выполнение.')+'</h1>'+(chosen?optionRow(chosen,false):'')+'<p class="choice-lead">'+(owner?'Друг видит, что ты выполнил выбранное действие.':'Дело выполнил '+e(sender)+'. Теперь можно предложить ему выбрать действие для тебя.')+'</p>'+
         (child?b('Открыть ответный ход','choice-open:'+child.id,'btn full','repeat-2'):voter?b('Поменяться ролями','choice-swap','btn full','repeat-2'):'');
     } else if (item.expired) {
-      body='<h1>Время хода вышло.</h1><p class="choice-lead">Можно выбрать новые дела, когда будет удобно.</p>'+b('Начать новый ход','choice-new','linebtn full');
+      body='<h1>Срок приглашения истёк.</h1><p class="choice-lead">Это приглашение закрыто. Новое действие начинается с нового выбора друга.</p>'+b('Создать новое приглашение','choice-new','linebtn full');
     } else if (chosen) {
-      body='<h1>'+(owner?'Друг выбрал твой ход.':'Ты выбрал ход.')+'</h1>'+optionRow(chosen,false)+
-        '<p class="choice-lead">'+(owner?'Отметь ход, когда закончишь. Друг увидит результат.':'Результат появится здесь, когда друг отметит выполнение.')+'</p>'+
-        (owner?b('Я выполнил этот ход','choice-complete','btn full','check'):showPush());
+      body='<h1>'+(owner?'Теперь выполняешь ты.':'Твой выбор отправлен')+'</h1>'+(!owner?'<p class="choice-recipient">Кому: '+e(sender)+'</p>':'')+optionRow(chosen,false)+
+        '<p class="choice-lead">'+(owner?'Выполни новое действие после выбора друга. Затем подтверди выполнение; прежние записи не используются.':'Ждём отметку о выполнении. Пока друг её не добавил, результат не подтверждён.')+'</p>'+
+        '<p class="hint">Подтверждение доступно до '+e(deadline(item))+'.</p>'+
+        (owner?b('Я выполнил новое действие','choice-complete','btn full','check'):showPush());
     } else if (owner) {
       body='<h1>'+(item.parent?'Ответный ход готов.':'Приглашение готово.')+'</h1><p class="choice-lead">'+
-        (item.parent?'Теперь друг может выбрать одно из твоих дел.':'Отправь ссылку одному другу. Выбрать дело можно в течение суток.')+'</p>'+
-        '<div class="choice-options">'+item.options.map(option=>optionRow(option,false)).join('')+'</div>';
+        (item.parent?'Теперь друг выбирает одно из твоих действий. Выполняешь ты.':'Передай ссылку одному другу. Он выбирает, выполняешь ты.')+'</p>'+
+        '<div class="choice-options">'+item.options.map(option=>optionRow(option,false)).join('')+'</div><p class="hint">Выбор доступен до '+e(deadline(item))+'. После выбора выполни новое действие; старую запись использовать нельзя.</p>';
       if (!demo && item.token) body+='<label class="choice-link">Ссылка другу<input id="choice-url" value="'+e(linkFor(item))+'" readonly></label>'+
         (navigator.share?b('Поделиться приглашением','choice-share','btn full','share-2'):'')+
         b('Скопировать ссылку','choice-copy',navigator.share?'linebtn full':'btn full','link');
     } else {
-      body='<div class="choice-sender">'+face({id:item.owner||(demo?(window.ritmDemo.actor==='friend'?'demo-owner':'demo-friend'):null),name:sender})+'<div><b>'+e(sender)+'</b><small>Просит тебя выбрать ход</small></div></div>'+
-        '<h1>Выбери действие</h1><p class="choice-question">Ход выполнит '+e(sender)+'. Есть '+e(minutesLabel(item.minutes))+'.</p>'+
+      body='<div class="choice-sender">'+face({id:item.owner||(demo?(window.ritmDemo.actor==='friend'?'demo-owner':'demo-friend'):null),name:sender})+'<div><b>'+e(sender)+'</b><small>Просит тебя выбрать одно действие</small></div></div>'+
+        '<h1>Выбери действие для друга</h1><p class="choice-question">Выполняет '+e(sender)+'. На действие — '+e(minutesLabel(item.minutes))+'.</p>'+
         '<div class="choice-options">'+item.options.map(opt=>optionRow(opt,opt.id===picked,'choice-pick')).join('')+'</div>'+
-        button('Выбрать ход','choice-vote',item.options.some(opt=>opt.id===picked))+'<p class="hint">Можно выбрать без регистрации.</p>';
+        button('Подтвердить выбор для друга','choice-vote',item.options.some(opt=>opt.id===picked))+'<p class="hint">Можно выбрать без регистрации.</p>';
     }
     if (demo && (voter || owner && (!item.selected || item.completed))) {
       body+=b(owner?'Открыть за друга':'Открыть за автора','choice-demo',!item.selected&&owner?'btn full':'linebtn full','users');
@@ -130,8 +144,9 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
     return true;
   }
   function start(parent = null) {
-    if (draft.parent!==parent) draft = {options:[], minutes:10, parent};
-    route('choice-compose');
+    restoreDraft();
+    if(draft.parent!==parent)draft={options:[],minutes:10,parent};
+    rememberDraft();route('choice-compose');
   }
   function openById(id) {
     const item=byId(id);
@@ -139,21 +154,22 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
     remember(item); participantAddress(id); route('choice', id);
   }
   async function handle(cmd, v, id) {
+    restoreDraft();
     const item=current(id);
     switch (cmd) {
       case 'choice-new':start();return;
       case 'choice-minutes':
         if ([5,10,20,30,60].includes(Number(v))) draft.minutes=Number(v);
-        draw();focusAction('choice-minutes:'+v);return;
+        rememberDraft();draw();focusAction('choice-minutes:'+v);return;
       case 'choice-option':
         if (!state().choice_plan.some(opt=>opt.id===v)) return;
         if (draft.options.includes(v)) draft.options=draft.options.filter(opt=>opt!==v);
         else if (draft.options.length<2) draft.options.push(v);
-        draw();focusAction('choice-option:'+v);return;
+        rememberDraft();draw();focusAction('choice-option:'+v);return;
       case 'choice-create': {
         if (draft.options.length!==2) return;
         const result=await write('choice_create',{options:draft.options,minutes:draft.minutes,...(draft.parent?{parent:draft.parent}:{})});
-        draft={options:[],minutes:10,parent:null};
+        draft={options:[],minutes:10,parent:null};rememberDraft();
         remember(result.choice);participantAddress(opened.id);route('choice',opened.id);heartbeat();return;
       }
       case 'choice-open':openById(v);return;
@@ -187,7 +203,7 @@ window.RitmChoice = function ({state, write, route, draw, notice, e, b, I, face,
       }
     }
   }
-  return {composer, detail, start, initialize, invitationCard, historyRows, noticeRows, handle,
+  return {composer, detail, start, initialize, invitationCard, historyRows, noticeRows, status, handle,
     isBallot(id) {const item=current(id);return item?.role==='guest'&&!item.selected&&!item.expired;},
     pushEnabled() {refreshedPush=true;}, clearAddress() {participantAddress(null);}};
 };

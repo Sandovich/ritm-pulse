@@ -25,14 +25,14 @@ window.createRitmLifecycle = function ({read, save, route, draw, b, e, I, label,
     const s=get();
     if(!hasSeat())return head('Сопровождение пока не подключено','RESET LEAGUE')+muted('Посмотри состав сезона, срок и учебную стоимость участия.')+b('К условиям сезона','product:RESET','btn full');
     return '<div class="lc">'+head('Твой сезон','RESET LEAGUE · демо')+
-      '<p class="lc-intro">Выбери задачу недели. Если план перестал подходить, напиши своему специалисту.</p>'+
-      choose('Занятие по плану','go:train','activity')+choose('Подобрать ужин','go:food','utensils')+
+      '<p class="lc-intro">Учебный пример обратной связи. В этой версии нет назначенного специалиста или готового личного плана.</p>'+
+      choose('Моя программа и условия','service:RESET','book-open')+
       '<h2>Обратная связь</h2>'+
       s.questions.map(q=>'<section class="lc-report">'+label(roles[q.role]+' · '+(s.answers[q.id]?'есть ответ':'ожидает ответа'))+'<h3>'+e(q.subject)+'</h3>'+(s.answers[q.id]?'<p>'+e(s.answers[q.id])+'</p>':'')+'</section>').join('')+
       '<label for="lc-question">Что нужно изменить?</label><textarea id="lc-question" maxlength="320" rows="2" placeholder="Например, на этой неделе готовлю только вечером"></textarea>'+
       '<div class="lc-tabs">'+b('Спросить тренера','life-ask:train','linebtn')+b('Спросить нутрициолога','life-ask:food','linebtn')+'</div>'+
       choose('Открыть за специалиста','go:league-desk','users')+
-      choose('Посмотреть пример итогов на 28-й день','go:season-story','trophy')+'</div>';
+      choose('Моя история программ','go:season-story','trophy')+'</div>';
   }
   const choose = (text,action,icon) => '<button class="lc-link" data-a="'+e(action)+'">'+I(icon,19)+'<span>'+e(text)+'</span>'+I('chevron-right',16)+'</button>';
   function line(icon,kicker,title,description,active=false) {

@@ -363,3 +363,111 @@ dialog#home-sheet[data-kind=plan]{box-sizing:border-box;width:min(100%,460px);ma
 .exact .xchoice .xpair{grid-template-columns:repeat(auto-fit,minmax(min(100%,7.4em),1fr))}
 .exact .xchoice .xpair button{display:grid;align-content:start;justify-items:start;gap:8px;text-align:start}
 .exact .xchoice .xpair button span{max-width:100%;overflow-wrap:anywhere}
+
+/* Shared interaction hierarchy: controls reflow, content keeps its meaning. */
+body.ra .screen { gap: 20px; }
+body.ra .screen > section, body.ra .logic-service > section { min-width: 0; }
+body.ra .screen h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 600; margin: 0 0 4px; letter-spacing: -.02em; }
+body.ra .screen h2 { font-size: 1.25rem; line-height: 1.35; font-weight: 600; margin: 0 0 12px; }
+body.ra .screen h3 { font-size: 1.125rem; line-height: 1.35; font-weight: 600; }
+body.ra .screen p { line-height: 1.5; }
+body.ra .screen :is(.btn,.linebtn,.chip,.textbtn) { min-height: 44px; height: auto; gap: 8px; white-space: normal; }
+body.ra .screen .btn { min-height: 48px; font-weight: 600; }
+body.ra .screen small { font-size: .875rem; line-height: 1.4; }
+body.ra .screen .cap { font-size: .75rem; line-height: 1.4; }
+body.ra .screen :is(button,.card,.item,.choice,.compare-copy,.next-content,.program-row>span,.logic-profile-link>span) { min-width: 0; }
+body.ra .screen :is(.between,.row,.chips,.quick-choices) { gap: 8px; }
+body.ra .screen .i { flex-shrink: 0; }
+body.ra .screen .logic-start { display: grid; gap: 20px; }
+body.ra .screen .logic-start h2 { margin-bottom: -8px; }
+body.ra .screen .logic-start .goal-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+body.ra .screen .logic-start .goal-grid button { display:grid; align-content:start; justify-items:start; gap:8px; padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+body.ra .screen .logic-start .goal-grid button[aria-pressed=true] { border-color:var(--lime); background:#252d1d; }
+body.ra .screen .logic-start .goal-grid small { color:var(--muted); font-weight:400; }
+body.ra .screen .quick-choices { display:flex; flex-wrap:wrap; }
+body.ra .screen .quick-choices button { padding:10px 16px; min-height:44px; background:var(--raised); border-radius:12px; }
+body.ra .screen .quick-choices [aria-pressed=true] { background:#303b20; color:var(--lime); box-shadow:inset 0 0 0 1px var(--lime); }
+body.ra .screen .entry-links { display:grid; gap:16px; }
+body.ra .screen .entry-links details[open] { display:grid; gap:12px; }
+body.ra .screen .logic-today { display:grid; gap:24px; }
+body.ra .screen .logic-today .day-meta { gap:12px; align-items:center; flex-wrap:wrap; }
+body.ra .screen .logic-today .today-next { display:grid; grid-template-columns:minmax(0,1fr) 100px; gap:12px; padding:16px; }
+body.ra .screen .logic-today .today-next .next-photo { width:100px; height:112px; border-radius:12px; position:static; object-fit:cover; }
+body.ra .screen .logic-today .next-content { display:grid; gap:8px; }
+body.ra .screen .logic-today .next-content strong { font-size:1.25rem; line-height:1.3; font-weight:600; }
+body.ra .screen .logic-today .next-cta { grid-column:1/-1; width:100%; min-height:48px; display:flex; justify-content:center; align-items:center; background:var(--lime); color:var(--bg); border-radius:12px; padding:12px; font-weight:600; }
+body.ra .logic-quick { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+body.ra .logic-quick button { padding:12px; }
+body.ra .logic-done { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+body.ra .logic-done>span { flex:1; }
+body.ra .logic-done small { color:var(--muted); }
+body.ra .logic-metric { display:grid; gap:8px; text-align:left; padding:16px; background:var(--surface); border-radius:16px; }
+body.ra .logic-metric strong { font-size:1.25rem; line-height:1.3; }
+body.ra .logic-metric>span { font-size:.875rem; color:var(--muted); }
+body.ra .logic-week,body.ra .logic-service { display:grid; gap:20px; }
+body.ra .logic-profile-link { display:grid; grid-template-columns:24px minmax(0,1fr) 20px; gap:12px; align-items:center; width:100%; padding:16px 0; border-bottom:1px solid var(--line); }
+body.ra .logic-profile-link>span { display:grid; gap:4px; }
+body.ra .logic-profile-link small { color:var(--muted); font-weight:400; }
+body.ra .logic-state { display:flex; align-items:center; gap:12px; padding:16px; border-radius:16px; background:#252d1d; }
+body.ra .logic-state span,body.ra .logic-state small { display:block; }
+body.ra .logic-service textarea { resize:vertical; min-height:120px; width:100%; margin-block:8px 16px; }
+body.ra .expert-intro { display:grid; grid-template-columns:88px minmax(0,1fr); gap:16px; align-items:center; }
+body.ra .expert-intro img { width:88px; height:112px; border-radius:16px; object-fit:cover; }
+body.ra .ref-picker.has-chevron { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+body.ra .ref-picker.has-chevron::after { content:''; display:block; width:8px; height:8px; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg); flex:none; margin-inline-end:4px; }
+body.ra .format-switch { display:flex; flex-wrap:wrap; gap:8px; }
+body.ra .format-switch button { flex:1 1 auto; min-height:44px; padding:10px 14px; }
+body.ra .screen .compare-offer { grid-template-columns:72px minmax(0,1fr); gap:12px; padding:16px; }
+body.ra .screen .compare-offer .compare-photo { width:72px; height:80px; border-radius:12px; object-fit:cover; }
+body.ra .screen .compare-price { grid-column:1/-1; }
+body.ra .screen .invitebar>span { display:grid; gap:4px; min-width:0; }
+@media(max-width:360px){
+ body.ra .screen .logic-start .goal-grid { grid-template-columns:1fr; }
+ body.ra .screen .logic-today .today-next { grid-template-columns:minmax(0,1fr); }
+ body.ra .screen .logic-today .today-next .next-photo { display:none; }
+ body.ra .logic-quick,body.ra .day-metrics { grid-template-columns:minmax(0,1fr); }
+}
+
+/* PULSE: every level owns its spacing; a saved choice is not proof of completion. */
+body.ra .screen .logic-pulse { display:grid; gap:24px; min-width:0; }
+body.ra .screen .logic-pulse .pulse-heading { display:grid; gap:8px; padding:0; }
+body.ra .screen .logic-pulse .pulsetitle { gap:16px; }
+body.ra .screen .logic-pulse .pulsetitle h1 { margin:0; }
+body.ra .screen .logic-pulse .pulse-heading>p { color:var(--muted); font-size:.9375rem; margin:0; }
+body.ra .screen .logic-pulse .friends { margin:0; gap:16px; }
+body.ra .screen .logic-pulse .xfriend { gap:6px; }
+body.ra .screen .logic-pulse .xfriend b { font-size:.8125rem; font-weight:500; }
+body.ra .screen .logic-pulse .pulse-section { display:grid; gap:12px; min-width:0; }
+body.ra .screen .logic-pulse .pulse-section>h2 { margin:0; }
+body.ra .screen .logic-pulse .pulse-cards { display:grid; gap:16px; min-width:0; }
+body.ra .screen .logic-pulse .pulse-card { display:grid; gap:10px; align-content:start; padding:16px; margin:0; border:1px solid var(--line); border-radius:18px; background:var(--surface); min-width:0; }
+body.ra .screen .logic-pulse .pulse-card :is(h3,p,small) { margin:0; min-width:0; overflow-wrap:anywhere; }
+body.ra .screen .logic-pulse .pulse-card h3 { font-size:1.125rem; line-height:1.35; font-weight:600; letter-spacing:-.01em; color:var(--ink); }
+body.ra .screen .logic-pulse .pulse-card-type { font-size:.75rem; font-weight:500; color:var(--lime); }
+body.ra .screen .logic-pulse .pulse-card-main { font-size:.9375rem; color:var(--ink); }
+body.ra .screen .logic-pulse .pulse-card-status { font-size:.875rem; color:var(--muted); line-height:1.45; }
+body.ra .screen .logic-pulse .pulse-card-action { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; width:100%; gap:12px; min-height:44px; padding:10px 0 0; margin-top:2px; border-top:1px solid var(--line); border-radius:0; font-size:.9375rem; font-weight:600; white-space:normal; color:var(--ink); }
+body.ra .screen .logic-pulse .pulse-card-action .i { color:var(--lime); flex:none; }
+body.ra .screen .logic-pulse .pulse-duel-score { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding-block:2px; }
+body.ra .screen .logic-pulse .pulse-duel-score>span { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0; font-size:.875rem; color:var(--muted); }
+body.ra .screen .logic-pulse .pulse-duel-score b { font-size:1.5rem; line-height:1.2; font-weight:600; color:var(--lime); font-variant-numeric:tabular-nums; }
+body.ra .screen .logic-pulse .pulse-empty { display:grid; gap:12px; padding:20px; border-radius:18px; background:var(--surface); }
+body.ra .screen .logic-pulse .pulse-empty h2 { margin:0; }
+body.ra .screen .logic-pulse .pulse-more { display:grid; gap:8px; }
+body.ra .screen .logic-pulse .pulse-more>details { border-top:1px solid var(--line); }
+body.ra .screen .logic-pulse .pulse-more summary { min-height:48px; padding:12px 0; font-size:.9375rem; font-weight:500; }
+body.ra .screen .logic-pulse .pulse-more details[open]>.pulse-cards { margin-block:8px 16px; }
+body.ra #head .home-avatar-button .user-photo,
+body.ra #head .home-avatar-button .home-initial { display:grid; place-items:center; overflow:hidden; }
+body.ra #head .home-avatar-button .home-initial { width:100%; height:100%; line-height:1; font-size:1rem; font-weight:500; }
+@media(max-width:360px){
+ body.ra #nav button { font-size:10px; line-height:1.25; }
+}
+
+/* Let whole tab names wrap onto another row when the reader enlarges text. */
+body.ra[data-screen] #nav:not(:empty) { display:flex; flex-wrap:wrap; }
+body.ra[data-screen] #nav button { flex:1 1 20%; min-inline-size:max-content; }
+body.ra[data-screen] #content { padding-bottom:calc(var(--ritm-nav-height, 72px) + 28px); }
+body.ra #toast:not(:empty) { bottom:calc(var(--ritm-nav-height, 72px) + 10px); }
+body.ra .screen .logic-pulse .pulsetitle h1 { white-space:nowrap; flex:none; }
+body.ra #content .logic-pulse .pulsetitle .pulse-trace { min-width:0; flex-shrink:1; }

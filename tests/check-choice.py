@@ -74,8 +74,8 @@ class ChoiceTest(unittest.TestCase):
         self.op('a','done',T+15,kind='walk',task='walk',minutes=10)
         self.op('a','choice_complete',T+20,id=cid)
         self.op('a','choice_complete',T+30,id=cid)
-        self.assertEqual(self.count('actions'),1)
-        self.assertEqual(self.count('hidden_actions'),1)
+        self.assertEqual(self.count('actions'),2)
+        self.assertEqual(self.count('hidden_actions'),2)
         self.assertEqual(self.count('choice_push_queue'),1)
         self.assertEqual(self.count('push_queue'),0)
         sent=[]
@@ -94,7 +94,7 @@ class ChoiceTest(unittest.TestCase):
             self.op('c','choice_open',T+86402,token=child['token'])
         self.op('a','choice_vote',T+86404,token=child['token'],option='food')
         self.op('b','choice_complete',T+86405,id=child['id'])
-        self.assertEqual(self.count('actions'),2)
+        self.assertEqual(self.count('actions'),3)
         self.assertEqual(self.snap('b',T+86405)['actions'][0]['kind'],'food')
         events=self.db.execute("SELECT person,kind,game,nonce FROM events WHERE kind LIKE 'choice_%'").fetchall()
         self.assertTrue(all(e['game'] is None and e['nonce'] not in [token,child['token']] for e in events))
@@ -108,10 +108,11 @@ class ChoiceTest(unittest.TestCase):
         invite = self.make()
         self.op('a','done',T+2,kind='walk',task='walk',minutes=10)
         self.op('b','choice_vote',T+5,token=invite['token'],option='walk')
-        with self.assertRaisesRegex(ValueError,'до выбора друга'):
-            self.op('a','choice_complete',T+10,id=invite['id'])
-        self.assertIsNone(self.snap('a',T+11)['choices'][0]['completed'])
-        self.assertEqual(self.count('choice_push_queue'),0)
+        self.assertIsNone(self.snap('a',T+6)['choices'][0]['completed'])
+        self.op('a','choice_complete',T+10,id=invite['id'])
+        action=self.db.execute('SELECT a.at FROM choices c JOIN actions a ON a.id=c.action WHERE c.id=?',(invite['id'],)).fetchone()
+        self.assertEqual(action['at'],T+10)
+        self.assertEqual(self.count('actions'),2)
 
     def test_funnel_cutoff_swap_and_mature_pairs(self):
         first=self.make()
@@ -196,12 +197,13 @@ class ChoiceTest(unittest.TestCase):
         self.op('b','choice_vote',T+3,token=first['token'],option='walk')
         self.op('a','done',T+4,kind='walk',task='walk',minutes=10,game=game)
         self.op('a','choice_complete',T+5,id=first['id'])
-        self.assertEqual(self.count('actions'),1)
+        self.assertEqual(self.count('actions'),2)
         self.assertEqual(self.count('marks'),1)
         other=self.make(at=T+6)
         self.op('b','choice_vote',T+7,token=other['token'],option='walk')
-        with self.assertRaises(ValueError):
-            self.op('a','choice_complete',T+8,id=other['id'])
+        self.op('a','choice_complete',T+8,id=other['id'])
+        self.op('a','choice_complete',T+9,id=other['id'])
+        self.assertEqual(self.count('actions'),3)
         self.assertEqual(self.count('marks'),1)
 
 class AnonymousRaceTest(unittest.TestCase):

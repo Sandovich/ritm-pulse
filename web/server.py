@@ -21,6 +21,7 @@ import journey
 import season
 import notifications
 import choices
+import diary
 MSK = timezone(timedelta(hours=3))
 GOALS = ('Физическая форма','Регулярное движение','Питание','Прогулки')
 BARRIERS = ('Мало времени','Меняется график','Сложно начать одному','Трудно решить, что приготовить')
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS replies(game TEXT REFERENCES games(id),source_action 
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,person TEXT REFERENCES people(id),at INTEGER NOT NULL,kind TEXT NOT NULL,game TEXT,minutes INTEGER,nonce TEXT,UNIQUE(person,kind,nonce));
 CREATE TABLE IF NOT EXISTS requests(person TEXT NOT NULL,nonce TEXT NOT NULL,verb TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(person,nonce));
 """
-SQL += season.SCHEMA + notifications.SCHEMA + journey.SCHEMA + choices.SCHEMA
+SQL += season.SCHEMA + notifications.SCHEMA + journey.SCHEMA + choices.SCHEMA + diary.SCHEMA
 FOOD += journey.EXTRA_FOOD
 
 def now(): return datetime.now(timezone.utc).timestamp()
@@ -53,6 +54,16 @@ def enum(v,options,label):
     need(v in options,label);return v
 def log(c,who,t,kind,game=None,minutes=None,nonce=None):
     c.execute('INSERT OR IGNORE INTO events(person,at,kind,game,minutes,nonce) VALUES(?,?,?,?,?,?)',(who,t,kind,game,minutes,nonce))
+def private_activity(c, who, kind, minutes, t, source_id, label, recorded_day=None):
+    """One private activity per source, independently of the daily game cap."""
+    prior=one(c,'SELECT id FROM actions WHERE person=? AND task=?',(who,source_id))
+    if prior:return prior['id']
+    aid=ident()
+    c.execute('INSERT INTO actions VALUES(?,?,?,?,?,?,?,?,?)',(aid,who,recorded_day or str(day(t)),kind,minutes,t,'original',source_id,label))
+    c.execute('INSERT INTO hidden_actions VALUES(?)',(aid,))
+    log(c,who,t,'food_action_completed' if kind=='food' else 'action_completed',minutes=minutes,nonce=source_id)
+    return aid
+
 def joinable(c,g,t):
     count=one(c,'SELECT COUNT(*) FROM members WHERE game=?',(g['id'],))[0]
     return t<g['expires'] and 0<count<(4 if g['mode']=='circle' else 2)
@@ -76,6 +87,9 @@ def snapshot(c,who,t):
                 viewer_joined=one(c,'SELECT joined FROM members WHERE game=? AND person=?',(g['id'],who))[0]
                 shared_since=max(started,viewer_joined)
                 visible='NOT EXISTS (SELECT 1 FROM hidden_actions h WHERE h.action=actions.id)'
+                shared=one(c,'SELECT COUNT(*) AS actions,COUNT(DISTINCT day) AS days FROM actions WHERE person=? AND at>=? AND '+visible,(m['id'],max(shared_since,t-7*86400)))
+                m['shared_actions_7']=shared['actions']
+                m['shared_days_7']=shared['days']
                 a=one(c,'SELECT COUNT(DISTINCT kind) FROM actions WHERE person=? AND day=? AND at>=? AND '+visible,(m['id'],str(day(t)),shared_since))
                 latest=one(c,'SELECT id,kind,at FROM actions WHERE person=? AND at>=? AND at>? AND '+visible+' ORDER BY at DESC LIMIT 1',(m['id'],shared_since,t-86400))
                 source=latest['id'] if latest else None
@@ -85,15 +99,43 @@ def snapshot(c,who,t):
         if g['mode']=='duel':g['reward']=choices.reward(c,g['id'])
         g['active']=live(g,t);g['invite_open']=joinable(c,g,t)
         if who!=g['host']:g.pop('token')
-    return dict(**choices.state(c,who,t),**journey.extra(c,who,t),**season.state(c,who,t),push_key=notifications.public_key(),profile=profile,day=str(day(t)),server_time=t,games=games,pulse=circles,
+    return dict(**diary.state(c,who),**choices.state(c,who,t),**journey.extra(c,who,t),**season.state(c,who,t),push_key=notifications.public_key(),profile=profile,day=str(day(t)),server_time=t,games=games,pulse=circles,
        actions=rows(c,'SELECT id,kind,minutes,task,label,at,NOT EXISTS(SELECT 1 FROM hidden_actions h WHERE h.action=actions.id) AS shared FROM actions WHERE person=? AND day=? ORDER BY at',(who,str(day(t)))))
 def operate(c,who,verb,b,t,*,choice_guest=False):
-    if verb in ('choice_create','choice_open','choice_vote','choice_complete','choice_share'):
-        def finish(kind,minutes):
-            task=choices.FOOD_TASK if kind=='food' else kind
-            return operate(c,who,'done',{'kind':kind,'minutes':minutes,'task':task,'visibility':'private'},t,choice_guest=True)['action']
-        return choices.operate(c,who,verb,b,t,log=log,day=day,finish=finish,minutes_allowed=MINUTES)
-    if verb in ('dna','interest','cheer'):return journey.operate(c,who,verb,b,t)
+    if verb=='journal_credit':
+        w=one(c,'SELECT w.day,d.linked_action,d.catalog FROM workouts w JOIN workout_details d ON d.workout=w.id WHERE w.owner=? AND w.id=? AND w.status IN (\'complete\',\'partial\')',(who,b.get('id')))
+        need(w and w['linked_action'],'Сначала сохрани результат занятия.')
+        action=one(c,'SELECT * FROM actions WHERE id=? AND person=?',(w['linked_action'],who))
+        g=one(c,'SELECT g.*,m.kind,m.joined FROM games g JOIN members m ON m.game=g.id WHERE g.id=? AND m.person=?',(b.get('game'),who))
+        need(g and g['mode'] in ('duel','relay') and live(g,t),'Это соревнование уже недоступно.')
+        need(g['kind']==action['kind'] and action['day']==str(day(t)) and action['at']>=g['joined'] and (not g['starts'] or action['at']>=g['starts']),'Зачесть можно сегодняшнее занятие нужного вида, выполненное после вступления.')
+        need(g['mode']!='relay' or g['host']!=who,'Автор уже передал свой ход в эстафету.')
+        if g['mode']=='relay':
+            previous=one(c,'SELECT action FROM marks WHERE game=? AND person=?',(g['id'],who))
+        else:previous=one(c,'SELECT action FROM marks WHERE game=? AND person=? AND day=?',(g['id'],who,str(day(t))))
+        if previous:return {'workout':b.get('id'),'game':g['id'],'credited':False,'already_credited':True}
+        c.execute('INSERT INTO marks VALUES(?,?,?,?)',(g['id'],who,str(day(t)),action['id']))
+        log(c,who,t,g['mode']+'_completed',g['id'],action['minutes'],g['id']+str(day(t)))
+        return {'workout':b.get('id'),'game':g['id'],'credited':True}
+    if isinstance(verb, str) and verb.startswith('journal_'):
+        journey.ensure_cycles(c,who)
+        result=diary.record(c, who, verb, b, t, day, ident)
+        if verb in ('journal_end','journal_log') and result.get('status') in ('complete','partial'):
+            w=one(c,'SELECT w.*,d.catalog,d.elapsed_seconds,d.linked_action,d.enrollment_id FROM workouts w JOIN workout_details d ON d.workout=w.id WHERE w.id=? AND w.owner=?',(result['workout'],who))
+            kind='walk' if w['catalog']=='walk' else 'move'
+            action=w['linked_action'] or private_activity(c,who,kind,round(w['elapsed_seconds']/60,2),t,'workout:'+w['id'],w['title'],w['day'])
+            c.execute('UPDATE workout_details SET linked_action=? WHERE workout=?',(action,w['id']))
+            if w['catalog'] and w['enrollment_id']:
+                journey.mark_solo(c,who,kind,kind,{'workout':w['catalog']},w['day'],action,w['enrollment_id'])
+            return {**result,'action':action,'solo_progress':journey.solo_state(c,who)}
+        return result
+    if verb in ('choice_create', 'choice_open', 'choice_vote', 'choice_complete', 'choice_share'):
+
+        def finish(kind, minutes, choice_id):
+            return private_activity(c,who,kind,minutes,t,'choice:'+choice_id,choices.FOOD_TASK if kind=='food' else kind)
+        return choices.operate(c, who, verb, b, t, log=log, day=day, finish=finish, minutes_allowed=MINUTES)
+    if verb in ('dna', 'interest', 'cheer', 'solo-select'):
+        return journey.operate(c, who, verb, b, t)
     if verb in ('allocate','exposure','season','checkin','book'):return season.operate(c,who,verb,b,t)
     if verb=='subscribe':notifications.subscribe(c,who,b.get('subscription'));return {}
     if verb=='unsubscribe':
@@ -110,7 +152,8 @@ def operate(c,who,verb,b,t,*,choice_guest=False):
             c.execute('UPDATE games SET host=?,token=?,expires=? WHERE id=?',(nxt[0] if nxt else who,ident(),t+86400 if nxt else t,gid))
         log(c,who,t,'circle_left',gid);return {}
     if verb in ('done','create') and not choice_guest:
-        need(one(c,'SELECT goal FROM people WHERE id=?',(who,))[0] or one(c,'SELECT 1 FROM members WHERE person=?',(who,)), 'Сначала настройте личный план в профиле или примите приглашение друга.')
+        solo_ready=one(c,'SELECT 1 FROM solo_enrolments WHERE person=? AND selected=1',(who,))
+        need(solo_ready or one(c,'SELECT goal FROM people WHERE id=?',(who,))[0] or one(c,'SELECT 1 FROM members WHERE person=?',(who,)), 'Сначала настройте личный план в профиле или примите приглашение друга.')
     if verb=='profile':
         name=str(b.get('name','')).strip();need(1<=len(name)<=30,'Имя должно содержать от 1 до 30 знаков.')
         c.execute('UPDATE people SET name=?,goal=?,barrier=?,program=? WHERE id=?',(name,enum(b.get('goal'),GOALS,'Выберите цель.'),enum(b.get('barrier'),BARRIERS,'Выберите препятствие.'),enum(b.get('program'),PROGRAMS,'Выберите программу.'),who));return {}
@@ -186,8 +229,35 @@ def operate(c,who,verb,b,t,*,choice_guest=False):
             sets,reps=note.get('sets'),note.get('reps')
             need(type(sets) is int and 1<=sets<=50 and type(reps) is int and 1<=reps<=300,'Проверьте число подходов и повторений.')
             c.execute('INSERT OR IGNORE INTO training_notes VALUES(?,?,?,?)',(aid,workout,sets,reps))
+        journey.mark_solo(c,who,kind,task,b.get('training'),str(day(t)),aid)
         return {'action':aid}
     raise Bad('Неизвестная операция.')
+
+EXACT_ROOT = ROOT.parent / 'docs' / 'athletic' / 'exact-plus'
+EXACT_FILES = frozenset(('app.js','content.js','premium.js','season.js','design.css','exact.css',
+                         'premium.css','athletic.css','manifest.webmanifest','icon.png','icon512.png'))
+
+
+def exact_resource(path):
+    """Serve the shared Exact UI with the session-based API on the pilot server."""
+    from mimetypes import guess_type
+    relative = path.removeprefix('/exact-plus/')
+    if not relative or relative == 'index.html':
+        html = (EXACT_ROOT / 'index.html').read_text(encoding='utf8')
+        import re
+        html = re.sub(r'<script defer src="browser\.js[^"]*"></script>', '', html, count=1)
+        html = html.replace('Интерактивное демо · данные на этом устройстве','Серверный пилот RITM')
+        return html.encode('utf8'), 'text/html; charset=utf-8'
+    asset = Path(relative)
+    if relative not in EXACT_FILES and not (relative.startswith('assets/') and asset.suffix.lower()
+            in ('.js','.css','.woff2','.woff','.png','.webp','.jpg','.svg')):
+        return None
+    target = (EXACT_ROOT / asset).resolve()
+    allowed_root = EXACT_ROOT / 'assets' if relative.startswith('assets/') else EXACT_ROOT
+    if target.is_relative_to(allowed_root.resolve()) and target.is_file():
+        return target.read_bytes(), guess_type(str(target))[0] or 'application/octet-stream'
+    return None
+
 
 class RateLimit:
     def __init__(self):
@@ -216,6 +286,11 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         category='recovery' if path.startswith('/api/recovery/') else 'write' if write else 'read'
         if not self.limits.allow(self.client_address[0],category):self.respond(429,{'error':'Слишком частые запросы. Попробуйте через минуту.'});return
+        if not write and path.startswith('/exact-plus/'):
+            resource=exact_resource(path)
+            if resource is None:self.respond(404,{})
+            else:self.respond(200,*resource)
+            return
         files={'/pilot':('app.html','text/html; charset=utf-8'),'/':('mobile.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/season.js':('season.js','text/javascript; charset=utf-8'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/icon.png':('icon.png','image/png'),'/icon512.png':('icon512.png','image/png')}
         if not write and (path.startswith('/assets/') or path in ('/premium.css','/premium.js','/content.js') or path.startswith('/demo/')):
             from mimetypes import guess_type
@@ -257,7 +332,7 @@ class Handler(BaseHTTPRequestHandler):
                 from urllib.parse import parse_qs
                 token=parse_qs(urlsplit(self.path).query).get('token',[''])[0]
                 g=one(c,'SELECT g.*,p.name FROM games g JOIN people p ON p.id=g.host WHERE token=?',(token,));need(g,'Приглашение не найдено.')
-                log(c,who,t,'invite_viewed',g['id'],nonce=g['id']);v={'mode':g['mode'],'name':g['name'],'open':joinable(c,g,t),'member':bool(one(c,'SELECT 1 FROM members WHERE game=? AND person=?',(g['id'],who))),'proposed':g['proposed'],'reward':choices.reward(c,g['id']) if g['mode']=='duel' else ''}
+                log(c,who,t,'invite_viewed',g['id'],nonce=g['id']);v={'game':g['id'],'expires':g['expires'],'starts':g['starts'],'mode':g['mode'],'name':g['name'],'open':joinable(c,g,t),'member':bool(one(c,'SELECT 1 FROM members WHERE game=? AND person=?',(g['id'],who))),'proposed':g['proposed'],'reward':choices.reward(c,g['id']) if g['mode']=='duel' else ''}
             else: v=snapshot(c,who,t)
             c.commit();self.respond(200,v,cookie=cookie)
         except (ValueError,TypeError) as e:c.rollback();self.respond(400,{'error':str(e)})

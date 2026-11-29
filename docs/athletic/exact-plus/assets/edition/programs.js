@@ -61,9 +61,9 @@ function createProgramViews({orders,paidOrder,programCard,expertCard,featuredPro
   }
   function active(){
     const owned=orders().filter(order=>paidOrder(order)&&Catalog[order.sku]).map(order=>
-      row(order.sku==='RESET'&&window.ritmDemo?'go:league-support':'product:'+order.sku,
+      row('service:'+order.sku,
           order.sku==='RESET'?'RESET LEAGUE':Catalog[order.sku].title,
-          order.sku==='RESET'?'Мой сезон · выбрать задачу недели':'Моя программа · открыть условия',
+          'Подключена · открыть программу',
           Catalog[order.sku].pic)).join('')+home();
     return owned?'<div class="owned-programs">'+owned+'</div>':'';
   }
@@ -73,7 +73,7 @@ function createProgramViews({orders,paidOrder,programCard,expertCard,featuredPro
   function panel(x){
     return '<button type="button" class="compare-offer" data-a="'+e(x.action)+'">'+photo(x.img,'','compare-photo')+
       '<span class="compare-copy"><strong>'+e(x.title)+'</strong><span>'+e(x.note)+'</span></span>'+
-      '<span class="compare-price"><span><strong>'+(x.price?num(x.price)+' ₽':'Бесплатно')+'</strong><small>'+e(x.term)+'</small></span>'+I('arrow-right',20)+'</span></button>';
+      '<span class="compare-price"><span><strong>'+(x.owned?'Подключена':x.price?num(x.price)+' ₽':'Бесплатно')+'</strong><small>'+e(x.term)+'</small></span>'+I('arrow-right',20)+'</span></button>';
   }
   function list(){
     const offers=[['RESET','RESET LEAGUE','В группе',['Движение','Питание']],['FOOD','FOOD 28','В группе',['Питание']],['TRAIN','Личный тренер','С экспертом',['Движение']],['NUTRI','Личный нутрициолог','С экспертом',['Питание']],['DUO','DUO 28','Для двоих',['Движение','Питание']]];
@@ -110,7 +110,8 @@ function createProgramViews({orders,paidOrder,programCard,expertCard,featuredPro
       '<p class="program-note">'+e(x.note)+'. Три дня в своём темпе.</p>'+
       (state().dna?.minutes?'<p class="solo-context">'+e(state().dna.minutes)+' мин в день'+(state().dna.place&&id!=='kitchen'?' · '+e(state().dna.place):'')+'</p>':'')+
       (status?'<div class="solo-progress"><b>'+ (days===3?'Программа пройдена':'Дней с отметкой')+'</b><span>'+days+' / 3</span></div>':'')+
-      b(status?.selected?x.action:'Начать программу',status?.selected?'solo-next:'+id:'solo-start:'+id,'btn full','arrow-right')+
+      (days>=3?b('Пройти ещё раз','solo-restart:'+id,'btn full','rotate-ccw'):b(status?.selected?x.action:'Начать программу',status?.selected?'solo-next:'+id:'solo-start:'+id,'btn full','arrow-right'))+
+      (status?.history?.length?'<details class="solo-history"><summary>Предыдущие циклы · '+status.history.length+'</summary>'+status.history.map((cycle,i)=>'<p>Цикл '+(i+1)+' · '+Number(cycle.days||0)+' из 3 дней</p>').join('')+'</details>':'')+
       '<h2>Как проходить</h2><ol class="steps">'+x.steps.map(s=>'<li>'+e(s)+'</li>').join('')+'</ol>'+
       b('Изменить ответы','start','textbtn full')+b('Посмотреть все программы','go:store','linebtn full','book-open');
   }

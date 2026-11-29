@@ -1,0 +1,70 @@
+/* The diary records eaten food; menu and shopping keep their own, visible actions. */
+.ra #content .food-diary { display:grid; gap:16px; min-width:0; }
+.ra #content .food-diary > header { padding:0; }
+.ra #content .food-diary h2 { margin:12px 0 0; }
+.ra #content .food-diary .food-tabs { margin:0; }
+.ra #content .food-date { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+.ra #content .food-date label { flex:1 1 180px; color:var(--muted); font-size:.875rem; }
+.ra #content .food-date input { min-width:0; font:inherit; color:var(--ink); }
+.ra #content .food-date button { flex:0 0 auto; }
+.ra #content .food-diary .nutri { display:grid; grid-template-columns:minmax(100px,35%) minmax(0,1fr); gap:16px; margin:0; padding:16px; }
+.ra #content .food-diary .kcal { width:100%; min-width:0; padding:12px; font-size:.8125rem; line-height:1.35; }
+.ra #content .food-diary .kcal strong { font-size:clamp(24px,7vw,32px); font-weight:600; font-variant-numeric:tabular-nums; }
+.ra #content .food-diary .nutribars { display:grid; gap:10px; min-width:0; }
+.ra #content .food-diary .nutribars > small { display:block; font-size:.75rem; line-height:1.35; color:var(--muted); }
+.ra #content .food-diary .nutribars span { font-size:.8125rem; line-height:1.4; overflow-wrap:anywhere; }
+.ra #content .food-diary .nutribars i { margin:4px 0 0; }
+.ra #content .food-goal { margin-top:-10px; }
+.ra #content .food-goal button { padding:4px 0; text-align:left; justify-content:start; min-height:44px; font-size:.875rem; }
+.ra #content .food-entry .btn { font-size:1rem; font-weight:600; }
+.ra #content .food-empty { padding:16px; background:var(--surface); border-radius:16px; display:grid; gap:12px; }
+.ra #content .food-empty h2 { margin:0; font-size:1.125rem; }
+.ra #content .food-empty p { color:var(--muted); font-size:.9375rem; line-height:1.45; }
+.ra #content .food-meal-group { padding:12px 14px; border:1px solid var(--line); border-radius:16px; background:var(--surface); min-width:0; }
+.ra #content .food-meal-group > header { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; padding:0; }
+.ra #content .food-meal-group h3 { font-size:1rem; font-weight:600; margin:0; }
+.ra #content .food-meal-group > header > span { font-size:.8125rem; color:var(--muted); }
+.ra #content .food-meal-group > header > button { margin-left:auto; padding:4px 0 4px 8px; font-size:.8125rem; gap:4px; color:var(--lime); }
+.ra #content .food-meal-group > header > button svg { width:18px; height:18px; }
+.ra #content .food-record { width:100%; display:grid; grid-template-columns:minmax(0,1fr) max-content 18px; align-items:center; gap:10px; min-height:64px; padding:12px 0; border-top:1px solid var(--line); text-align:left; }
+.ra #content .food-record > span { display:grid; gap:4px; min-width:0; }
+.ra #content .food-record b { font-size:.9375rem; font-weight:500; overflow-wrap:anywhere; line-height:1.35; }
+.ra #content .food-record small { font-size:.8125rem; }
+.ra #content .food-record em { font-style:normal; font-size:.8125rem; font-weight:500; white-space:nowrap; }
+.ra #content .food-record > svg { width:18px; height:18px; color:var(--muted); }
+.ra #content .food-ideas, .ra #content .food-shopping { display:grid; gap:16px; min-width:0; }
+.ra #content .food-selection-count { color:var(--lime); font-size:.875rem; }
+.ra #content .food-idea { display:grid; grid-template-columns:72px minmax(0,1fr); align-items:start; gap:12px; padding:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.ra #content .food-idea > img { width:72px; height:88px; border-radius:10px; object-fit:cover; object-position:center; }
+.ra #content .food-idea > div { display:grid; gap:8px; min-width:0; }
+.ra #content .food-idea h3 { font-size:1rem; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
+.ra #content .food-idea p { color:var(--muted); font-size:.8125rem; }
+.ra #content .food-idea-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.ra #content .food-idea-actions button { padding:8px 10px; min-height:44px; font-size:.8125rem; border-radius:10px; flex:1 1 auto; }
+.ra #content .food-idea-portions { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:.875rem; }
+.ra #content .food-idea-portions > span { flex:1 1 80px; }
+.ra #content .food-help { display:grid; gap:10px; padding:16px; border-radius:16px; background:var(--surface); }
+.ra #content .food-help h2 { font-size:1.125rem; }
+.ra #content .food-help p { color:var(--muted); font-size:.875rem; }
+.ra #content .shopping-row { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; align-items:center; min-height:64px; padding:8px; border-radius:12px; background:var(--surface); }
+.ra #content .shopping-row > span { display:grid; gap:4px; min-width:0; }
+.ra #content .shopping-row b { font-size:1rem; font-weight:500; overflow-wrap:anywhere; }
+.ra #content .shopping-row small { font-size:.8125rem; }
+.ra #content .shopping-check { width:44px; height:44px; display:grid; place-items:center; border:1px solid var(--line); border-radius:12px; }
+.ra #content .shopping-row.is-checked b { text-decoration:line-through; color:var(--muted); }
+.ra #content .shopping-row.is-checked .shopping-check { border-color:var(--lime); color:var(--lime); }
+.ra #content .recipe-nutrition, .ra #content .recipe-log { display:grid; gap:12px; background:var(--surface); border-radius:16px; padding:16px; min-width:0; }
+.ra #content .recipe-nutrition h2, .ra #content .recipe-log h2 { font-size:1.125rem; }
+.ra #content .recipe-nutrition p { font-size:.9375rem; line-height:1.45; }
+.ra #content .recipe-nutrition details { margin:0; }
+.ra #content .recipe-nutrition summary { min-height:44px; padding-block:10px; color:var(--muted); }
+.ra #content .recipe-log button { font-size:1rem; }
+.ra #jr-food-sheet .journal-panel { padding:0; background:none; }
+.ra #jr-food-sheet h2 { font-size:1.375rem; }
+.ra #jr-food-preview { display:block; padding:12px; border-radius:12px; background:var(--raised); font-size:.9375rem; }
+@media (max-width:360px) {
+  .ra #content .food-diary .nutri { gap:12px; padding:12px; grid-template-columns:minmax(96px,35%) minmax(0,1fr); }
+  .ra #content .food-idea { grid-template-columns:56px minmax(0,1fr); padding:12px; gap:10px; }
+  .ra #content .food-idea > img { width:56px; height:72px; }
+  .ra #content .food-record { gap:8px; }
+}
