@@ -1,0 +1,94 @@
+.ra .train-card {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ra .train-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0;
+}
+
+.ra .train-card h2,
+.ra .train-card p,
+.ra .train-card figure,
+.ra .train-card dl,
+.ra .train-card dd {
+  margin: 0;
+}
+
+.ra .train-technique-figure {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 42%, var(--raised), var(--bg) 75%);
+}
+
+.ra .train-technique-figure img {
+  display: block;
+  inline-size: min(100%, 220px);
+  block-size: auto;
+}
+
+.ra .train-technique-figure figcaption,
+.ra .train-diagram figcaption,
+.ra .train-card .train-credit {
+  font-size: .8125rem;
+  color: var(--muted);
+}
+
+.ra .train-credit a { color: inherit; }
+.ra .train-phases button { flex: 1 1 auto; }
+
+.ra .train-diagram {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.ra .train-diagram figure {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.ra .train-diagram svg {
+  display: block;
+  inline-size: min(100%, 94px);
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.ra .train-diagram .train-muscle-primary { fill: var(--lime); }
+.ra .train-diagram .train-muscle-secondary { fill: #759637; }
+.ra .train-diagram .train-muscle-selected { fill: var(--lime); stroke: var(--ink); stroke-width: 5; }
+
+.ra .train-muscle-counts { display: grid; gap: 8px; }
+.ra .train-muscle-counts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.ra .lift-set-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ra #content .lift .lift-set-field { align-content: start; gap: 8px; padding: 10px; }
+.ra .lift-set-field label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.ra #content .lift .lift-set-field input { width: 100%; margin: 0; min-height: 44px; }
+.ra .lift-stepper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ra .lift-stepper button { width: 100%; min-height: 44px; padding: 0; border-radius: 10px; }
+.ra .lift .lift-set-total { margin: 0; color: var(--muted); font-size: .8125rem; }

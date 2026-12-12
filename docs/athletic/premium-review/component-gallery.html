@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RITM · галерея компонентов</title>
+  <link rel="stylesheet" href="design.css">
+  <style>
+    .gallery { display: grid; gap: var(--section-gap); padding-block: 20px; }
+    .gallery [data-feedback] { display: block; padding: 12px; border-radius: 12px; }
+    .gallery .ritm-options button { flex: 1 1 auto; }
+    .gallery h1 { font-size: 26px; font-weight: 700; } .gallery h2 { font-size: 20px; font-weight: 600; } .gallery header p,.gallery section p { margin-block: 8px 14px; } .gym-links { display:flex; flex-wrap:wrap; gap:12px; }
+    .gym-links a { display:flex; align-items:center; min-height:48px; padding:0 16px; border-radius:14px; background:#272a2f; color:#f5f6f2; }
+    .gym-links a:first-child { background:#d5fc53; color:#101113; }
+  </style>
+</head>
+<body class="ra">
+  <main class="shell gallery" id="gallery">
+    <header>
+      <a href="./?screen=today&profile=review" class="home-wordmark">ritm.</a>
+      <h1>Галерея компонентов</h1>
+      <p class="muted">Учебные примеры состояний интерфейса.</p>
+    </header>
+    <section>
+      <h2>SMART TRAIN и openGym</h2>
+      <p class="muted">Сравни запись подхода, таймер отдыха и историю. Демо openGym открывается отдельно, записи между приложениями не передаются.</p>
+      <div class="gym-links">
+        <a href="./?screen=today&amp;profile=review&amp;feature=train">Тренировки RITM</a>
+        <a href="https://opengym.ch/demo/" rel="noreferrer" target="_blank">Демо openGym ↗</a>
+        <a href="https://github.com/DuarteSantos8/openGym" rel="noreferrer" target="_blank">openGym на GitHub ↗</a>
+      </div>
+    </section>
+  </main>
+  <script src="assets/refined-ui/ui.js"></script>
+  <script>
+    const root = document.getElementById('gallery');
+    const escape = text => String(text).replace(/[&<>"']/g, character =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
+    const button = (text, id, type, pressed) => RitmUI.button(text, id, type, '', escape, () => '', pressed);
+    const section = (name, body) => RitmUI.section(name, body, escape);
+    let active = 'training';
+    const activeChoices=() => RitmUI.group('Направление','ritm-options',
+      [['training','Тренировки'],['food','Питание'],['mobility','Подвижность']].map(([key,title]) =>
+        button(title,'gallery-choice:'+key,'chip',active===key)));
+    root.insertAdjacentHTML('beforeend',
+      section('Действия', RitmUI.group('Подтверждение','ritm-actions',[
+        button('Сохранить подход','gallery-set','btn full'),
+        button('Изменить параметры самостоятельной тренировки','gallery-edit','linebtn full'),
+      ])) +
+      section('Выбор', '<div id="gallery-choices">'+activeChoices()+'</div>') +
+      RitmUI.emptyState('За этот день ещё нет записей','Добавь съеденное, чтобы увидеть итог дня.',
+        button('Добавить съеденное','gallery-meal','btn full'),'ritm-section',escape) +
+      section('Сохранение','<p id="gallery-save-status" role="status">Сохраняем подход…</p>') +
+      section('Ошибка','<p id="gallery-save-error" role="status"></p>'+button('Повторить','gallery-retry','linebtn full')));
+    RitmUI.feedback(document.querySelector('#gallery-save-error'),
+      'Не удалось сохранить. Проверь соединение и повтори попытку.', 'error');
+    root.addEventListener('click', event => {
+      const element=event.target.closest('button');
+      if(!element)return;
+      const action=element.dataset.a;
+      if(action.startsWith('gallery-choice:')){
+        active=action.split(':')[1];
+        document.querySelector('#gallery-choices').innerHTML=activeChoices();
+        root.querySelector('[data-a="'+CSS.escape(action)+'"]').focus();
+      }else if(action==='gallery-edit'||action==='gallery-meal'){
+        location.href='./?screen=today&profile=review';
+      }else{
+        RitmUI.feedback(document.querySelector('#gallery-save-status'),'Пример подтверждения · подход сохранён на устройстве.','success');
+      }
+    });
+  </script>
+</body>
+</html>
