@@ -1,0 +1,228 @@
+.ra button[data-ritm-control] {
+  min-block-size: var(--touch-min);
+  max-inline-size: 100%;
+  line-height: 1.25;
+}
+
+.ra button[data-ritm-control] > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ra #content [data-route-focus]:focus-visible { outline: none; }
+
+.ra .ritm-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--option-gap);
+  align-items: stretch;
+}
+
+.ra .ritm-options button[data-ritm-control] {
+  min-inline-size: 44px;
+  text-align: center;
+}
+
+.ra .ritm-options button[data-ritm-control="choice"][aria-pressed] {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ra .ritm-options button[data-ritm-control="choice"][aria-pressed="true"] {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--bg);
+}
+
+.ra .ritm-actions {
+  display: grid;
+  gap: var(--action-gap);
+  min-inline-size: 0;
+}
+
+.ra .ritm-section,
+.ra .ritm-link-list {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.ra .screen .ritm-section > h2 { margin: 0; }
+.ra .ritm-link-list { gap: 8px; }
+
+.ra .ritm-link-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-block-size: 56px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ra .ritm-link-row > span { display: grid; gap: 4px; }
+.ra .ritm-link-row strong { font-weight: var(--weight-cardTitle); }
+.ra .ritm-link-row > svg:first-child { color: var(--lime); }
+.ra .ritm-link-row > svg:last-child { color: var(--muted); justify-self: end; }
+
+.ra .training-overview {
+  display: grid;
+  gap: var(--section-gap);
+}
+
+.ra .today-heading { padding: 0; }
+.ra .today-heading > div { display: grid; gap: 4px; }
+.ra .today-heading small { display: block; }
+.ra .logic-quick.ritm-options { display: grid; gap: 12px; }
+
+.ra .training-overview > header {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+}
+
+.ra .training-list .edition-row {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.ra .training-list .row-lines > span { font-size: .8125rem; color: var(--muted); font-weight: 400; }
+.ra .training-list .row-lines > strong { font-weight: var(--weight-cardTitle); }
+
+.ra .training-resume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #769039;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.ra .training-resume > span:first-child { display: grid; gap: 4px; }
+.ra .training-resume-action { display: flex; align-items: center; gap: 8px; color: var(--lime); }
+.ra .training-resume-action > span { overflow-wrap: anywhere; }
+
+.ra #content .format-switch.ritm-options button { padding-inline: 8px; font-size: .8125rem; }
+.ra #content .refplus.food-diary > .foodhero { min-block-size: 98px; }
+.ra #content .refplus.food-diary > .foodhero .art-frame { max-block-size: 112px; }
+
+.ra .ritm-date-selector { display: grid; gap: 8px; min-inline-size: 0; container-type: inline-size; }
+.ra .ritm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ra .ritm-days .ritm-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-block-size: 48px;
+  min-inline-size: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.ra .ritm-day span { font-size: .75rem; font-weight: 400; }
+.ra .ritm-days .ritm-day[aria-current="date"] { border-color: var(--lime); }
+.ra .ritm-days .ritm-day[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--bg); }
+
+@media (max-width: 374px) {
+  .ra .ritm-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ra .format-switch.ritm-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 331px) {
+  .ra .ritm-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.ra .choice-option[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--lime); }
+.ra .choice-option[aria-checked="true"] .choice-tick { border-color: var(--lime); background: var(--lime); color: var(--bg); }
+
+.ra [data-feedback="error"]:not(:empty) { background: #472d2d; color: #ffdedb; }
+.ra [data-feedback="success"]:not(:empty) { background: #303b20; color: var(--lime); }
+
+@media (max-width: 355px) {
+  .ra .training-resume { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (hover: hover) {
+  .ra button[data-ritm-control="secondary"]:hover:not(:disabled) {
+    background: var(--surface);
+  }
+}
+
+/* Diary: the native picker and the week share one date. */
+.ra #content .food-diary .food-date { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.ra #content .food-date .day-picker { display:flex; align-items:center; position:relative; gap:8px; min-height:44px; margin:0; flex:1 1 190px; color:var(--ink); font-size:.9375rem; }
+.ra #content .day-picker input { position:absolute; inset:0; width:100%; min-width:0; height:100%; margin:0; opacity:0; cursor:pointer; }
+.ra #content .day-picker input::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; }
+.ra #content .day-picker:focus-within { outline:2px solid var(--lime); border-radius:12px; }
+.ra #content .food-date button { width:auto; color:var(--lime); border:none; font-size:.875rem; }
+.ra #content .food-diary .ritm-date-selector { gap:2px; }
+.ra #content .food-diary .ritm-day { border:0; border-radius:16px; padding:6px 0; gap:3px; }
+.ra #content .food-diary .ritm-day:not([aria-pressed=true]) { background:transparent; color:var(--muted); }
+.ra #content .food-diary .ritm-day::after { content:''; width:5px; height:5px; border-radius:50%; }
+.ra #content .ritm-day[data-recorded]::after { background:var(--lime); }
+.ra #content .ritm-day[data-recorded][aria-pressed=true]::after { background:var(--bg); }
+.ra #content .food-diary .foodhero .art-frame { mask-image:radial-gradient(ellipse at 63% 46%,#000 29%, transparent 72%); }
+.ra #content .food-diary .repeat-meals { min-width:0; display:grid; gap:10px; }
+.ra #content .repeat-meals h2 { font-size:1.0625rem; margin:0; }
+.ra #content .repeat-meals .recent-items { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr)); gap:10px; }
+.ra #content .repeat-meals button { display:flex; align-items:center; gap:8px; padding:10px 12px; text-align:left; background:var(--surface); border-radius:16px; min-width:0; font-weight:500; font-size:.875rem; overflow-wrap:anywhere; }
+.ra #content .repeat-meals button span { display:grid; gap:4px; }
+.ra #content .repeat-meals button small { color:var(--muted); font-size:.8125rem; }
+.ra #content .repeat-meals svg { color:var(--lime); flex:none; }
+.ra #jr-food-sheet { box-sizing:border-box; width:min(100%,520px); margin:auto auto 0; inset:auto 0 0; max-height:92dvh; padding:0 16px max(16px,env(safe-area-inset-bottom)); border:0; border-radius:26px 26px 0 0; background:#1c1e22; scroll-padding-block:96px 146px; }
+.ra #jr-food-sheet .journal-panel { margin:0; padding:0; border:0; background:transparent; overflow:visible; }
+.ra #jr-food-sheet .meal-head { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 0 10px; background:#1c1e22; }
+.ra #jr-food-sheet .meal-head :is(h2,p) { margin:0; }
+.ra #jr-food-sheet .meal-head h2 { font-size:1.25rem; }
+.ra #jr-food-sheet .meal-head button { display:grid; place-items:center; width:44px; height:44px; flex:none; padding:0; background:var(--raised); border-radius:50%; }
+.ra #jr-food-sheet .meal-confirm { position:sticky; bottom:0; padding-block:8px; display:grid; gap:8px; background:#1c1e22; }
+.ra #jr-food-sheet #jr-food-preview { padding:0; background:none; color:var(--muted); font-size:.875rem; }
+.ra #jr-food-sheet .meal-confirm button { min-height:48px; }
+@media(max-height:620px) {
+  .ra #jr-food-sheet :is(.meal-head,.meal-confirm) { position:static; }
+}
+.ra #jr-food-sheet:has(input:focus) :is(.meal-head,.meal-confirm) { position:static; }
+/* PULSE */
+body.ra #content .logic-pulse .pulse-request { background:radial-gradient(ellipse at 0 0,#303724,transparent 72%),linear-gradient(125deg,#202322,#1c1e22); }
+.ra .pulse-identity { display:flex; align-items:center; gap:12px; }
+.ra .pulse-identity>div { min-width:0; display:grid; gap:4px; }
+.ra .pulse-identity .pulse-card-type { display:flex; align-items:center; gap:6px; }
+.ra #content .pulse-identity .edition-face { width:48px; height:48px; flex:none; }
+.ra #content .logic-pulse .pulse-card .xduel { width:100%; padding:0; border:none; margin:0; background:none; min-width:0; }
+.ra #content .logic-pulse .pulse-card .xduel .score { display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; }
+.ra #content .logic-pulse .xduel .score>span { display:grid; gap:4px; justify-items:center; min-width:0; overflow-wrap:anywhere; }
+.ra #content .logic-pulse .xduel .score strong { font-size:2rem; color:var(--lime); font-variant-numeric:tabular-nums; }
+.ra #content .logic-pulse .xduel .score label { font-size:.875rem; }
+.ra #content .logic-pulse .xduel .calendar { grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+
+.ra #jr-food-sheet .meal-presets { display:flex; flex-wrap:wrap; gap:8px; }
+.ra #jr-food-sheet .meal-presets button { flex:1 1 auto; min-height:44px; }
+.ra #jr-food-sheet .meal-presets button[aria-pressed=true] { background:#343b23; color:var(--lime); border-color:var(--lime); }
+.ra #jr-food-sheet summary { padding-block:12px; min-height:44px; }
+.ra #content .logic-pulse .xduel .calendar>span { font-size:.8125rem; }
+.ra #content .logic-pulse .xduel .calendar>span i { min-height:24px; }
+
+.ra #content .repeat-meals summary { min-height:44px; padding-block:12px; color:var(--muted); font-size:.875rem; }
+.ra #content .repeat-meals button small { font-weight:400; }
+.ra #jr-food-sheet .meal-name summary { font-size:1.0625rem; font-weight:600; overflow-wrap:anywhere; }
+.ra #jr-food-sheet .meal-presets button { -webkit-tap-highlight-color:transparent; font-weight:600; }
+.ra #jr-food-sheet .meal-presets button:active { background:#444d2e; }
+
+.ra :is(#jr-food-sheet,.repeat-meals) summary {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  list-style:none; cursor:pointer; padding-inline:2px 6px;
+}
+.ra :is(#jr-food-sheet,.repeat-meals) summary::-webkit-details-marker { display:none; }
+.ra :is(#jr-food-sheet,.repeat-meals) summary::after {
+  content:""; width:8px; height:8px; flex:none; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:rotate(45deg); color:var(--muted);
+}
+.ra :is(#jr-food-sheet,.repeat-meals) details[open]>summary::after { transform:rotate(225deg); }
+.ra #jr-food-sheet select { color:var(--ink); background-color:var(--raised); border-radius:12px; }

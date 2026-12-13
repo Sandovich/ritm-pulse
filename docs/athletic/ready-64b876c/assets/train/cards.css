@@ -1,0 +1,165 @@
+.ra .train-card {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ra .train-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0;
+}
+
+.ra .train-card h2,
+.ra .train-card p,
+.ra .train-card figure,
+.ra .train-card dl,
+.ra .train-card dd {
+  margin: 0;
+}
+
+.ra .train-technique-figure {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 42%, var(--raised), var(--bg) 75%);
+}
+
+.ra .train-technique-figure img {
+  display: block;
+  inline-size: min(100%, 220px);
+  block-size: auto;
+}
+
+.ra .train-technique-figure figcaption,
+.ra .train-diagram figcaption,
+.ra .train-card .train-credit {
+  font-size: .8125rem;
+  color: var(--muted);
+}
+
+.ra .train-credit a { color: inherit; }
+.ra .train-phases button { flex: 1 1 auto; }
+
+.ra .train-diagram {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.ra .train-diagram figure {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.ra .train-diagram svg {
+  display: block;
+  inline-size: min(100%, 94px);
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.ra .train-diagram .train-muscle-primary { fill: var(--lime); }
+.ra .train-diagram .train-muscle-secondary { fill: #759637; }
+.ra .train-diagram .train-muscle-selected { fill: var(--lime); stroke: var(--ink); stroke-width: 5; }
+
+.ra .train-muscle-counts { display: grid; gap: 8px; }
+.ra .train-muscle-counts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.ra .lift-set-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ra #content .lift .lift-set-field { align-content: start; gap: 8px; padding: 10px; }
+.ra .lift-set-field label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.ra #content .lift .lift-set-field input { width: 100%; margin: 0; min-height: 44px; }
+.ra .lift-stepper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ra .lift-stepper button { width: 100%; min-height: 44px; padding: 0; border-radius: 10px; }
+.ra .lift .lift-set-total { margin: 0; color: var(--muted); font-size: .8125rem; }
+
+/* Session surfaces share one measured lower edge with the app navigation. */
+.ra #content .lift { gap:12px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.ra #content .lift-heading { scroll-margin-top:calc(8px + env(safe-area-inset-top)); }
+.ra #content .lift > .chips, .ra #content .train-card .ritm-options {
+  background:#202226; padding:4px; display:flex; flex-wrap:wrap; gap:4px; border-radius:16px;
+}
+.ra #content .lift :is(.chips,.train-card .ritm-options) button {
+  flex:1 1 auto; background:none; border:none; min-height:44px; padding:6px 8px;
+  color:#bfc1c6; font-size:.875rem; border-radius:12px; white-space:normal;
+}
+.ra #content .lift :is(.chips,.train-card .ritm-options) button[aria-pressed=true] {
+  background:#383c40; color:var(--lime); box-shadow:0 2px 6px #0003;
+}
+.ra #content .lift .lift-set-editor { gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr)); }
+.ra #content .lift .lift-set-field { padding:10px 6px; gap:4px; min-width:0; background:#1c1e22; border-radius:18px; }
+.ra #content .lift .lift-set-field label { justify-content:center; font-size:.875rem; }
+.ra .set-wheel { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; }
+.ra #content .set-wheel button { width:44px; height:44px; min-height:44px; padding:0; border:none; border-radius:50%; background:var(--raised); color:var(--lime); }
+.ra #content .set-wheel input { padding:0; width:100%; min-width:0; background:transparent; border:none; text-align:center; font-size:1.35rem; appearance:textfield; font-variant-numeric:tabular-nums; }
+.ra #content .set-wheel input::-webkit-inner-spin-button { appearance:none; }
+.ra #content .lift .lift-set-field:focus-within { box-shadow:inset 0 0 0 1px var(--lime); }
+.ra #content .lift .lift-rest[hidden] { display:none; }
+.ra #content .lift .lift-rest {
+  position:sticky; bottom:calc(var(--ritm-nav-height,72px) + 6px); z-index:3; gap:8px; flex-wrap:wrap;
+  padding:8px 10px; background:#232629; box-shadow:0 5px 24px #0009,inset 0 1px #ffffff18; border-radius:20px;
+}
+.ra #content .lift-rest .rest-end { width:44px; height:44px; margin:0; padding:0; display:grid; place-items:center; background:#34373b; border-radius:50%; }
+.ra #content .lift-rest .lift-cta { min-height:44px; padding:6px 12px; width:auto; }
+.ra #content .lift-rest output { font-size:1.25rem; font-variant-numeric:tabular-nums; }
+.ra #content .lift-rest #rest-ring { width:36px; height:36px; }
+.ra #content .lift :is(button,input,summary) { scroll-margin-bottom:calc(var(--ritm-nav-height,72px) + 100px); }
+.ra[data-screen=journalTrain] #toast:not(:empty) { bottom:calc(var(--ritm-nav-height,72px) + 92px); pointer-events:none; }
+.ra #content .lift .train-card { background:none; border:0; padding:4px 0; gap:10px; }
+.ra #content .lift .train-card + .train-card { margin-top:10px; }
+.ra #content .lift .train-diagram { background:radial-gradient(ellipse at 50% 35%,#25292b,#17191c); border-radius:20px; }
+.ra #content .lift .train-diagram svg { width:min(100%,119px); fill:#45494d; }
+.ra #content .lift .train-diagram use[data-a] { cursor:pointer; pointer-events:visiblePainted; }
+.ra #content .lift .train-muscle-selected { filter:drop-shadow(0 0 12px #d5fc5355); }
+.ra #content .lift .train-credit,.ra #content .lift .train-credit + p { font-size:.8125rem; color:#b6b8bf; }
+@media(max-width:365px) {
+  .ra #content .lift .lift-set-editor { grid-template-columns:1fr; }
+  .ra #content .lift .lift-set-field { grid-template-columns: minmax(0,1fr) 154px; align-items:center; }
+  .ra #content .lift .lift-set-field label { overflow-wrap:anywhere; }
+  .ra #content .lift-rest #rest-ring { display:none; }
+}
+/* On short screens or with the keyboard up, reserve the timer's actual height. */
+@media(max-height:780px) {
+  .ra #content .lift .lift-rest { position:static; }
+  .ra #content .lift > [data-a="jr-set"] ~ :not(.lift-rest) { order:1; }
+}
+.ra #content .lift:has(.set-wheel input:focus) .lift-rest { position:static; }
+.ra #content .lift .train-diagram .train-muscle-primary { fill:#94ae4d; }
+.ra #content .lift .train-diagram .train-muscle-selected { fill:var(--lime); stroke:var(--ink); }
+.ra #content .lift .set-wheel button { color:var(--lime); }
+.ra #content .lift .set-wheel input:focus { outline:2px solid var(--lime); border-radius:8px; }
+.ra #content .lift .set-wheel input:focus-visible { outline-offset:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .ra #nav button:active svg,.ra #content .set-wheel button:active { transform:scale(.91); }
+  .ra #nav button svg,.ra #content .set-wheel button { transition:transform 150ms ease-out; }
+  .ra #content .lift .train-diagram use { transition:fill 160ms ease-out; }
+}
+
+@media(max-height:780px) {
+  .ra #content .lift { gap:8px; }
+  .ra #content .lift .atlas { height:clamp(72px,13svh,110px); object-fit:contain; }
+}
+@media(max-width:365px) and (min-height:781px) and (max-height:850px) {
+  .ra #content .lift { gap:8px; }
+  .ra #content .lift .atlas { height:112px; object-fit:contain; }
+}
